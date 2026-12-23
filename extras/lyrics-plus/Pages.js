@@ -174,18 +174,46 @@ const KaraokeLine = ({ text, isActive, position, startTime, endTime }) => {
   });
 };
 
+// Skye: the words of the sung line light up one after another, for songs that only have line times. How fast is a guess
+// from their length. Only opacity moves, set up once per line, so the graphics card does it even while Spotify is busy.
+const SungLine = ({ text, startTime, until, position }) => {
+  const ele = useRef();
+  const words = useMemo(() => {
+    const room = (until ?? startTime + 5000) - startTime, all = Math.max(300, Math.min(room * 0.9, Math.max(text.length * 105, room * 0.55)));
+    let at = 0;
+    const parts = /\s/.test(text.trim()) ? text.split(/(?<=\s)/) : [...new Intl.Segmenter(undefined, { granularity: "word" }).segment(text)].map((s) => s.segment); // Japanese has no spaces
+    return parts.map((word) => {
+      const delay = Math.round((at / text.length) * all);
+      at += word.length;
+      return { word, delay };
+    });
+  }, [text, startTime, until]);
+  useEffect(() => {
+    const at = Math.max(0, position - startTime);
+    for (const a of ele.current?.getAnimations({ subtree: true }) ?? []) if (Math.abs(a.currentTime - at) > 180) a.currentTime = at; // opened mid-line, or after a jump in the song
+  });
+  return react.createElement(
+    "span",
+    { ref: ele, className: "skye-sung" },
+    words.map(({ word, delay }, i) => react.createElement("span", { key: i, "data-w": word, style: { "--d": `${delay}ms` } }, word)),
+  );
+};
+
+// Skye: which line is sung at `position`
+const sungLine = (lines, position) => {
+  for (let i = lines.length - 1; i > 0; i--) {
+    if (position < lines[i].startTime) continue;
+    // a pause that starts together with a line: prefer the line
+    if (isPauseLine(lines[i].text) && lines[i + 1] && position >= lines[i + 1].startTime && !isPauseLine(lines[i + 1].text)) continue;
+    return i;
+  }
+  return 0;
+};
+
 const SyncedLyricsPage = react.memo(({ lyrics = [], provider, copyright, isKara, romanization }) => {
   const [position, setPosition] = useState(0);
   const activeLineEle = useRef();
   const lyricContainerEle = useRef();
-
-  useTrackPosition(() => {
-    const newPos = Spicetify.Player.getProgress();
-    const delay = CONFIG.visual["global-delay"] + CONFIG.visual.delay;
-    if (newPos !== position) {
-      setPosition(newPos + delay);
-    }
-  });
 
   const romanizationByTime = useMemo(() => {
     if (!romanization) return null;
@@ -209,55 +237,36 @@ const SyncedLyricsPage = react.memo(({ lyrics = [], provider, copyright, isKara,
 
   const lyricsId = lyrics[0].text;
 
-  let activeLineIndex = 0;
-  for (let i = lyricWithEmptyLines.length - 1; i > 0; i--) {
-    if (position >= lyricWithEmptyLines[i].startTime) {
-      // If this is a pause line and the next one starts at the same time and is NOT a pause line,
-      // prefer the next line (the text).
-      if (
-        isPauseLine(lyricWithEmptyLines[i].text) &&
-        lyricWithEmptyLines[i + 1] &&
-        position >= lyricWithEmptyLines[i + 1].startTime &&
-        !isPauseLine(lyricWithEmptyLines[i + 1].text)
-      ) {
-        continue;
-      }
-      activeLineIndex = i;
-      break;
-    }
-  }
-
-  const { activeLines, activeElementIndex } = useMemo(() => {
-    let startIndex = activeLineIndex;
-    let visibleBefore = 0;
-    const targetBefore = Number(CONFIG.visual["lines-before"]) + 1;
-    while (startIndex > 0 && visibleBefore < targetBefore) {
-      startIndex--;
-      if (!isPauseLine(lyricWithEmptyLines[startIndex].text)) {
-        visibleBefore++;
-      }
-    }
-
-    let endIndex = activeLineIndex;
-    let visibleAfter = 0;
-    const targetAfter = Number(CONFIG.visual["lines-after"]) + 1;
-    while (endIndex < lyricWithEmptyLines.length - 1 && visibleAfter < targetAfter) {
-      endIndex++;
-      if (!isPauseLine(lyricWithEmptyLines[endIndex].text)) {
-        visibleAfter++;
-      }
-    }
-
-    return {
-      activeLines: lyricWithEmptyLines.slice(startIndex, endIndex + 1),
-      activeElementIndex: activeLineIndex - startIndex,
+  // Skye: look at the clock often, but draw again only when something on the page changes. It used to redraw every line 20 times a second
+  const [, setLoop] = useState(0);
+  useEffect(() => SkyeLoop.subscribe?.(() => setLoop((n) => n + 1)), []);
+  useEffect(() => {
+    let seen = "", last = 0;
+    const look = () => {
+      const now = Spicetify.Player.getProgress() + CONFIG.visual["global-delay"] + CONFIG.visual.delay, i = sungLine(lyricWithEmptyLines, now);
+      const key = [
+        i,
+        ...lyricWithEmptyLines.slice(Math.max(0, i - 3), i + 1).map((l) => l.endTime != null && now <= l.endTime), // lines sung over each other
+        isPauseLine(lyricWithEmptyLines[i].text) && Math.floor(now / 250),
+        CONFIG.visual["lines-before"], CONFIG.visual["lines-after"], CONFIG.visual.romanization, CONFIG.visual["translate:display-mode"],
+      ].join();
+      if (isKara || key !== seen || Math.abs(now - last) > 700) setPosition(now);
+      seen = key; last = now;
     };
-  }, [activeLineIndex, lyricWithEmptyLines, CONFIG.visual["lines-before"], CONFIG.visual["lines-after"]]);
+    look();
+    const timer = setInterval(look, 50);
+    return () => clearInterval(timer);
+  }, [lyricWithEmptyLines, isKara]);
+  const activeLineIndex = sungLine(lyricWithEmptyLines, position);
 
-  // Skye: current line sits in the upper third, like Spotify, instead of dead centre
-  let offset = lyricContainerEle.current ? lyricContainerEle.current.clientHeight * 0.32 : 0;
-  if (activeLineEle.current) {
-    offset += -(activeLineEle.current.offsetTop + activeLineEle.current.clientHeight / 2);
+  // Skye: every line stays on the page. Taking the top one away moved all others at once, so half of each step was a jump
+  const activeLines = lyricWithEmptyLines, activeElementIndex = activeLineIndex;
+
+  // Skye: the current line sits a little above the middle
+  let offset = lyricContainerEle.current ? lyricContainerEle.current.clientHeight * 0.42 : 0;
+  const sungEle = lyricContainerEle.current?.firstElementChild?.children[activeElementIndex]; // the new line, not the one before it
+  if (sungEle) {
+    offset += -(sungEle.offsetTop + sungEle.clientHeight / 2);
   }
   const adjustedAnimationIndices = [];
   let currentIndex = 0;
@@ -373,7 +382,11 @@ const SyncedLyricsPage = react.memo(({ lyrics = [], provider, copyright, isKara,
                   },
                 },
                 renderPerformer(performer, lyricWithEmptyLines[lineNumber - 1]?.performer, CONFIG.visual["synced-compact"]),
-                !isKara ? lineText : react.createElement(KaraokeLine, { text, startTime, endTime, position, isActive }),
+                isKara
+                  ? react.createElement(KaraokeLine, { text, startTime, endTime, position, isActive })
+                  : isFocusedLine && typeof lineText === "string" && startTime != null
+                    ? react.createElement(SungLine, { key: startTime, text: lineText, startTime, until: endTime ?? lyricWithEmptyLines[lineNumber + 1]?.startTime, position })
+                    : lineText,
               ),
           belowMode &&
             react.createElement(

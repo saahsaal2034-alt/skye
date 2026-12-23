@@ -1793,13 +1793,14 @@ body.skye-angelic [data-testid="playlist-toolbar"] [data-encore-id="buttonPrimar
   color: var(--skye-strong) !important;
 }
 [data-testid="playlist-toolbar"] svg { inline-size: 14px !important; block-size: 14px !important; }
-/* icons sit absolutely at the pill's ends: keep the words clear of them */
+/* icons sit absolutely at the pill's ends: keep the words clear of them.
+   Never put [class*=...] on an outer element: the browser then rechecks the whole app each time any class changes (13 ms each) */
 [data-testid="playlist-toolbar"][data-testid][data-testid] [data-encore-id="buttonPrimary"] > [class*="button--leading"],
 [data-testid="playlist-toolbar"][data-testid][data-testid] [data-encore-id="buttonPrimary"] > [class*="button--both"] { padding-inline-start: 34px !important; }
 [data-testid="playlist-toolbar"][data-testid][data-testid] [data-encore-id="buttonPrimary"] > [class*="button--trailing"],
 [data-testid="playlist-toolbar"][data-testid][data-testid] [data-encore-id="buttonPrimary"] > [class*="button--both"] { padding-inline-end: 34px !important; }
-[data-testid="playlist-toolbar"][data-testid][data-testid] :is([class*="button--leading"], [class*="button--both"]) [class*="button__icon-wrapper"]:first-of-type { inset-inline-start: 12px !important; }
-[data-testid="playlist-toolbar"][data-testid][data-testid] :is([class*="button--trailing"], [class*="button--both"]) [class*="button__icon-wrapper"]:last-of-type { inset-inline-end: 12px !important; }
+[data-testid="playlist-toolbar"][data-testid][data-testid] [data-skye-lead] [class*="button__icon-wrapper"]:first-of-type { inset-inline-start: 12px !important; }
+[data-testid="playlist-toolbar"][data-testid][data-testid] [data-skye-trail] [class*="button__icon-wrapper"]:last-of-type { inset-inline-end: 12px !important; }
 [data-testid="playlist-toolbar"][data-testid][data-testid] [role="presentation"] > div { gap: 10px; }
 /* a switched-on pill (Mix) is painted solid dark by Spotify: make it the lit accent instead */
 [data-testid="playlist-toolbar"][data-testid][data-testid] .encore-inverted-light-set,
@@ -3272,47 +3273,55 @@ body:not(.skye-angelic) .skye-ink-fire {
   background: radial-gradient(closest-side, rgb(var(--ink-core)) 0 12%, rgba(var(--skye-accent-rgb), .95) 24%, rgba(var(--skye-accent-rgb), .25) 48%, transparent);
 }
 
-/* the line being sung: light swells behind it once, then rests low; it dies slowly when the line is over */
-.lyrics-lyricsContainer-LyricsContainer[data-skye-lyrics]:not(#_):not(#_) .lyrics-lyricsContainer-SyncedLyrics > .lyrics-lyricsContainer-LyricsLine::after {
-  content: ""; position: absolute; z-index: -1; pointer-events: none; inset: -1.5em 0 -1.5em -1.4em; opacity: 0;
-  background: radial-gradient(closest-side, rgba(var(--skye-accent-rgb), .50), rgba(var(--skye-accent-rgb), .24) 42%, rgba(var(--skye-accent-rgb), .07) 74%, transparent) var(--lyrics-align-text, left) 50% / 88% 100% no-repeat !important;
-  transition: opacity 1.8s var(--skye-ease);
-}
-.lyrics-lyricsContainer-LyricsContainer[data-skye-lyrics]:not(#_):not(#_) .lyrics-lyricsContainer-SyncedLyrics > .lyrics-lyricsContainer-LyricsLine-active::after {
-  opacity: .42; animation: skye-sung 2.8s var(--skye-ease);
-}
-@keyframes skye-sung {
-  0% { opacity: 0; transform: scale(.55, .7); }
-  38% { opacity: 1; transform: scale(1.02, 1.06); }
-}
-body.skye-away .lyrics-lyricsContainer-LyricsContainer[data-skye-lyrics]:not(#_):not(#_) .lyrics-lyricsContainer-SyncedLyrics > .lyrics-lyricsContainer-LyricsLine::after { animation: none; transition: none; }
+/* ---------- Lyrics screen (Lyrics Plus): the cover melted into colour, bold words down the middle, a card on the left ----------
+   For speed: only opacity and transform move here. No masks, filters or blur on anything that moves. */
+.lyrics-lyricsContainer-LyricsContainer:not(#_):not(#_) { background: none !important; isolation: isolate; }
+#skye-mist { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: inherit; pointer-events: none; }   /* drawn once a song by skye.js */
 
-/* sung lines cool, step by step, from the .52 every waiting line has. No tint: white mixed with red is pink.
-   --position-index (set by the app) is negative above the sung line; the app gives synced lines no class for that */
-.lyrics-lyricsContainer-LyricsContainer[data-skye-lyrics]:not(#_):not(#_) .lyrics-lyricsContainer-SyncedLyrics > .lyrics-lyricsContainer-LyricsLine:not(.lyrics-lyricsContainer-LyricsLine-active) {
-  --lyrics-color-inactive: rgba(var(--skye-fg-rgb), calc(.52 - clamp(0, var(--position-index, 0) * -.05, .13))) !important;
+/* the card */
+#skye-now#skye-now {
+  --now-w: clamp(220px, min(27cqw, 100vh - 430px), 340px);
+  left: clamp(24px, 4cqw, 64px); width: var(--now-w); max-height: none; padding: 0 0 18px; gap: 0; overflow: hidden; text-align: center;
+  border-radius: 18px; background: rgba(var(--skye-bg-rgb), .42);
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-fg-rgb), .16), 0 24px 60px -18px rgba(0, 0, 0, .6);
 }
+.lyrics-lyricsContainer-LyricsContainer > * { --now-w: clamp(220px, min(27cqw, 100vh - 430px), 340px); --now-x: clamp(24px, 4cqw, 64px); --words-x: clamp(20px, 4cqw, 64px); }
+#skye-now .skye-now-art { order: 0; margin: 0; border-radius: 0; box-shadow: none; }
+#skye-now .skye-now-art img { border: 0; }
+#skye-now .skye-now-keys { order: 1; margin: 16px 16px 0; justify-content: space-between; }
+#skye-now#skye-now button { width: 40px; height: 40px; border-radius: 12px; background: rgba(var(--skye-fg-rgb), .05); box-shadow: inset 0 0 0 1px rgba(var(--skye-fg-rgb), .16); color: var(--skye-strong); }
+#skye-now#skye-now button:hover { background: rgba(var(--skye-fg-rgb), .16); color: var(--skye-strong); }
+#skye-now#skye-now button[aria-pressed="true"] { color: var(--skye-accent-ink); }
+#skye-now#skye-now button svg { width: 16px; height: 16px; }
+#skye-now input { order: 2; width: auto; margin: 12px 16px 0; }
+#skye-now .skye-now-time { order: 3; margin: 0 16px; font-size: 12px; }
+#skye-now strong { order: 4; margin: 12px 16px 0; font: 800 19px/1.25 var(--skye-name); letter-spacing: 0; }
+#skye-now .skye-now-by { order: 5; margin: 2px 16px 0; font-size: 13px; line-height: 18px; }
 
-/* ---------- Lyrics that glide (Lyrics Plus, Pages.js: every line stays on the page, the sung one is a .skye-sung) ---------- */
-@property --sung { syntax: "<percentage>"; inherits: false; initial-value: 112%; }
-@keyframes skye-sing { from { --sung: 0%; } }
-.skye-sung {
-  --to: 90deg; animation: skye-sing linear both; -webkit-box-decoration-break: slice; box-decoration-break: slice;   /* one light through all rows */
-  background: linear-gradient(var(--to), var(--skye-strong) calc(var(--sung) - 12%), rgba(var(--skye-fg-rgb), .5) var(--sung)) !important;
-  -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent; text-shadow: none;
+/* the words */
+.lyrics-lyricsContainer-LyricsContainer:not(#_):not(#_) > .lyrics-lyricsContainer-SyncedLyricsPage { -webkit-mask: none; mask: none; text-align: center; }
+.lyrics-lyricsContainer-LyricsContainer:not(#_):not(#_) .lyrics-lyricsContainer-SyncedLyrics { --lyrics-line-height: 18px; }
+.lyrics-lyricsContainer-LyricsContainer:not(#_):not(#_) .lyrics-lyricsContainer-SyncedLyrics > .lyrics-lyricsContainer-LyricsLine {
+  --lyrics-color-inactive: rgb(var(--skye-fg-rgb)) !important; --lyrics-color-active: var(--lyrics-color-inactive);
+  margin-inline: var(--words-x) !important; color: rgb(var(--skye-fg-rgb)) !important; text-align: center; text-wrap: balance;
+  font: 800 calc(var(--lyrics-font-size) * 1.12)/1.22 var(--skye-name) !important; letter-spacing: -.005em; text-shadow: none !important;
+  opacity: max(.05, .46 - var(--blur-index, 0) * .075); transform-origin: 50% 50%;   /* further from the voice, fainter: this is also the fade at both ends */
+  transition: transform .9s cubic-bezier(.22, .8, .24, 1) calc((var(--animation-index, 1) - 1) * 34ms), opacity .7s ease !important;
 }
-.skye-sung:dir(rtl) { --to: -90deg; }
-body:not(.skye-playing) .skye-sung { animation-play-state: paused; }
-.lyrics-lyricsContainer-LyricsLine-active:has(> p > .skye-sung):not(_) { text-shadow: none !important; }
-.lyrics-lyricsContainer-LyricsLine-active > p:has(> .skye-sung) { filter: drop-shadow(0 0 9px var(--skye-glow-far)); }
-/* karaoke words glide too: the glow rule used to replace their transition */
-.lyrics-lyricsContainer-LyricsLine-active .lyrics-lyricsContainer-Karaoke-WordActive:not(_) { transition: background-position calc(var(--word-duration) + .05s) linear; }
-
-/* the step: one long soft move, the lines below follow like beads on a string */
-.lyrics-lyricsContainer-LyricsContainer .lyrics-lyricsContainer-SyncedLyrics > .lyrics-lyricsContainer-LyricsLine:not(_) {
-  transition: transform .95s cubic-bezier(.25, .9, .25, 1) calc((var(--animation-index, 1) - 1) * 38ms), color .7s ease, opacity .7s ease !important;
+.lyrics-lyricsContainer-LyricsContainer:not(#_):not(#_) .lyrics-lyricsContainer-SyncedLyrics > .lyrics-lyricsContainer-LyricsLine-active { opacity: 1; transform: translateY(calc(var(--position-index) * var(--lyrics-line-height) + var(--offset))); }
+.lyrics-lyricsContainer-LyricsContainer:not(#_):not(#_) .lyrics-lyricsContainer-SyncedLyrics > .lyrics-lyricsContainer-LyricsLine:not(.lyrics-lyricsContainer-LyricsLine-active):hover { opacity: .8; }
+.lyrics-lyricsContainer-LyricsContainer:not(#_):not(#_) .lyrics-lyricsContainer-SyncedLyrics > .lyrics-lyricsContainer-LyricsLine-paddingLine { visibility: hidden; transition: none !important; }
+/* a dim copy, and over it a lit one that comes up word by word */
+.skye-sung > span { position: relative; color: rgba(var(--skye-fg-rgb), .42); }
+.skye-sung > span::after {
+  content: attr(data-w); position: absolute; inset-inline-start: 0; top: 0; white-space: pre; color: var(--skye-strong); text-shadow: 0 0 22px rgba(var(--skye-fg-rgb), .28);
+  animation: skye-lit .42s ease-out var(--d) backwards;
 }
-.lyrics-lyricsContainer-SyncedLyrics > .lyrics-lyricsContainer-LyricsLine-paddingLine:not(_, #_) { visibility: hidden; transition: none !important; }
+@keyframes skye-lit { from { opacity: 0; } }
+body:not(.skye-playing) .skye-sung > span::after { animation-play-state: paused; }
+/* songs with real word times */
+.lyrics-lyricsContainer-LyricsLine-active .lyrics-lyricsContainer-Karaoke-Word:not(#_) { --lyrics-color-inactive: rgba(var(--skye-fg-rgb), .42); --lyrics-color-active: var(--skye-strong); }
+.lyrics-lyricsContainer-LyricsLine-active .lyrics-lyricsContainer-Karaoke-WordActive:not(#_) { filter: none; transition: background-position calc(var(--word-duration) + .05s) linear; }
 
 /* ---------- Repairs seen in the real app ---------- */
 /* Spotify marks "84 songs, 5 hr" data-invisible when it redraws while hidden (cathedral mode hides with visibility) and then

@@ -677,9 +677,9 @@ const pickColour = (px) => {
     if (!gl || !baked) return;
     paintAir();
     const flat = document.body.classList.contains("skye-flat"), still = isStill(), light = isAngelic(), W = innerWidth, H = innerHeight;
-    const list = [], panels = new Map(), cinema = document.querySelector(".Root__cinema-view")?.childElementCount > 0;
+    const list = [], panels = new Map(), cathedral = document.body.classList.contains("skye-cathedral"), cinema = document.querySelector(".Root__cinema-view")?.childElementCount > 0;
     const piece = (el, g, moving) => {
-      if (cinema && g.panel) return;
+      if (cathedral || cinema && g.panel) return;
       let { left, top, width, height } = el.getBoundingClientRect();
       if (moving) { const [l, t, r, b] = glide.off; left += l; top += t; width += r - l; height += b - t; }
       if (width < 8 || height < 8) return;
@@ -762,7 +762,7 @@ const pickColour = (px) => {
   addEventListener("pointerdown", (e) => { clickX = e.clientX; clickY = e.clientY; clickAt = performance.now(); wake(1300); }, { passive: true });
   for (const type of ["scroll", "wheel", "keydown", "transitionrun", "animationstart"]) document.addEventListener(type, (e) => {
     if (type === "scroll") { scrolled = performance.now(); aim = true; pageMoved(e.target); }
-    else if (type.length > 7 && document.body.classList.contains("skye-away")) return; // Spotify's own small animations, behind another window
+    else if (type.length > 7 && (document.body.classList.contains("skye-away") || e.target.closest?.(".lyrics-lyricsContainer-LyricsContainer"))) return; // moving lyrics need no new castle, nor do Spotify's own small animations behind another window
     wake();
   }, { passive: true, capture: true });
   let resizeTimer = 0;
@@ -792,6 +792,8 @@ const pickColour = (px) => {
   // :has) made the browser re-check the whole page each time the song list moved: 18 fps while scrolling.
   const each = (root, sel, fn) => { if (root.matches(sel)) fn(root); root.querySelectorAll(sel).forEach(fn); };
   const LABELS = [
+    ['[data-testid="playlist-toolbar"] :is([class*="button--leading"], [class*="button--both"])', "data-skye-lead"],
+    ['[data-testid="playlist-toolbar"] :is([class*="button--trailing"], [class*="button--both"])', "data-skye-trail"],
     ['#lyrics-cinema, .Root__cinema-view, .lyrics-lyricsContainer-LyricsContainer, [data-testid="lyrics-npv-section"], [data-testid="lyrics-container"]', "data-skye-lyrics"],
     ['section[data-shelf-collapsable] [style*="--onboarding-card-color-dark"]', "data-skye-tip"],
     ['section[data-shelf-collapsable] [style*="--onboarding-card-color-light"]', "data-skye-tip-art"],
@@ -880,6 +882,7 @@ const pickColour = (px) => {
     const P = Spicetify.Player, all = P.getDuration() || 0, at = Math.min(P.getProgress() || 0, all), key = `${Math.floor(at / 500)}|${all}`;
     if (key === shown) return; // twice a second is enough
     shown = key;
+    melt(); // also after a switch between Gothic and Angelic
     seek.value = all ? at / all * 1000 : 0;
     seek.style.setProperty("--at", `${seek.value / 10}%`);
     seek.setAttribute("aria-valuetext", `${clock(at)} of ${clock(all)}`);
@@ -901,7 +904,7 @@ const pickColour = (px) => {
     title.textContent = m.title || item?.name || "";
     by.textContent = item?.artists?.map((a) => a.name).filter(Boolean).join(", ") || m.artist_name || "";
     if (art.getAttribute("src") !== src) { art.hidden = !src; if (src) art.src = src; else art.removeAttribute("src"); }
-    shown = ""; showTime(); showKeys();
+    shown = ""; showTime(); showKeys(); melt();
   };
   art.onerror = () => { art.hidden = true; };
   art.onload = () => { art.hidden = false; };
@@ -912,7 +915,40 @@ const pickColour = (px) => {
   });
   seek.oninput = () => { dragging = true; seek.style.setProperty("--at", `${seek.value / 10}%`); times.children[0].textContent = clock(seek.value / 1000 * Spicetify.Player.getDuration()); };
   seek.onchange = () => { dragging = false; shown = ""; Spicetify.Player.seek(Math.max(2, Math.round(seek.value / 1000 * Spicetify.Player.getDuration()))); }; // Spicetify reads 0-1 as a fraction
-  const seatCard = (el) => { if (!el.classList.contains("fad-enabled") && stage.parentElement !== el) { el.append(stage); whenPlayer(showSong); } };
+  // the cover melted into colour behind the words: one small picture a song, stretched. Nothing is blurred while you watch
+  const mist = document.createElement("canvas");
+  mist.id = "skye-mist"; mist.width = 192; mist.height = 128;
+  let melted = "";
+  const melt = async () => {
+    const src = cover(Spicetify.Player.data?.item), key = `${src}|${isAngelic()}`;
+    if (!mist.isConnected || key === melted) return;
+    melted = key;
+    const W = mist.width, H = mist.height, img = new Image(), c = document.createElement("canvas"), t = c.getContext("2d", { willReadFrequently: true });
+    img.crossOrigin = "anonymous";
+    const ok = src && await new Promise((done) => { img.onload = () => done(true); img.onerror = () => done(false); img.src = src; });
+    if (key !== melted) return; // skipped to another song meanwhile
+    const g = mist.getContext("2d", { willReadFrequently: true });
+    g.clearRect(0, 0, W, H);
+    if (!ok) return; // no cover to read: the castle shows
+    c.width = c.height = 48;
+    t.drawImage(img, 0, 0, 48, 48);
+    const pic = t.getImageData(0, 0, 48, 48), d = pic.data;
+    for (let i = 0; i < d.length; i += 4) { // no pink: whatever leans from red to blue becomes blood red
+      const red = d[i], green = d[i + 1], blue = d[i + 2];
+      if (red >= blue && red - green > 24 && blue - green > (red - green) * .12) { const k = green * .35; d[i] = red * .78; d[i + 1] = k; d[i + 2] = k * 1.1; }
+    }
+    t.putImageData(pic, 0, 0);
+    g.filter = `blur(17px) saturate(${isAngelic() ? .8 : 1.35})`;
+    g.drawImage(c, -34, -66, W + 68, W + 68); // past the edges, so the blur does not pull them in
+    g.filter = "none";
+    g.fillStyle = isAngelic() ? "rgba(236, 228, 211, .74)" : "rgba(8, 8, 10, .46)";
+    g.fillRect(0, 0, W, H);
+    const px = g.getImageData(0, 0, W, H); // a breath of grain: smooth colour this dark would show steps
+    for (let i = 0; i < px.data.length; i++) if (i % 4 < 3) px.data[i] += Math.random() * 3 - 1.5;
+    g.putImageData(px, 0, 0);
+    if (!isStill()) mist.animate({ opacity: [0, 1] }, { duration: 900, easing: "ease-out" });
+  };
+  const seatCard = (el) => { if (!el.classList.contains("fad-enabled") && stage.parentElement !== el) { el.append(mist, stage); whenPlayer(showSong); } };
   each(document.body, LYRICS, seatCard);
   whenPlayer(() => {
     Spicetify.Player.addEventListener("songchange", showSong);

@@ -83,7 +83,8 @@ function skyeRate() {
   const badges = () => {
     for (const row of document.querySelectorAll(".main-trackList-trackListRow")) {
       const title = row.querySelector(".main-trackList-rowMainContentTitle"), stars = title && ratings[songOf(row)];
-      if (stars) title.setAttribute("data-skye-stars", `★${stars}`); else title?.removeAttribute("data-skye-stars");
+      const badge = stars ? `★${stars}` : null;
+      if (title && title.getAttribute("data-skye-stars") !== badge) badge ? title.setAttribute("data-skye-stars", badge) : title.removeAttribute("data-skye-stars"); // writing the same value again would still wake the page
     }
   };
 

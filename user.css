@@ -2196,7 +2196,7 @@ body.skye-away [data-testid="control-button-playpause"]::after { animation-play-
 
 /* --- Marketplace page: its toolbar was a black bar stuck over the cards; here it lies on the glass and scrolls away with the page --- */
 .Root__main-view .marketplace-header {
-  position: static; gap: 12px; padding: 6px 0 14px; background: none;
+  position: relative; z-index: 2; gap: 12px; padding: 6px 0 14px; background: none;   /* Marketplace's own top: 64px keeps it clear of the tabs */
 }
 .Root__main-view .marketplace-header .marketplace-header__label {
   font: 600 14px/20px var(--skye-name) !important; font-variant: normal !important; letter-spacing: 0; text-shadow: none; padding: 0; color: var(--skye-t2);
@@ -2211,12 +2211,24 @@ body.skye-away [data-testid="control-button-playpause"]::after { animation-play-
 .Root__main-view .marketplace-header .searchbar-bar { width: 260px; padding: 0 18px; font: 500 14px var(--skye-ui); }
 .Root__main-view .marketplace-header .searchbar-bar::placeholder { color: var(--skye-t3); }
 .Root__main-view .marketplace-header .marketplace-header-icon-button { min-width: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; }
-.Root__main-view .marketplace-header .marketplace-sortBox { display: flex; align-items: center; padding: 0 6px; }
+.Root__main-view .marketplace-header .Dropdown-control { height: 40px; padding: 0 36px 0 18px; border-radius: 20px; background: none; color: var(--skye-t1); font: 500 14px/40px var(--skye-ui); cursor: pointer; }
+.Root__main-view .marketplace-header .Dropdown-menu {
+  top: calc(100% + 6px); min-width: 100%; width: max-content; max-height: 260px; padding: 6px; border-radius: 16px !important;
+  background: rgba(var(--skye-bg-rgb), .97); box-shadow: var(--lux-edge), 0 14px 34px rgba(var(--skye-shadow-rgb), calc(.6 * var(--skye-shadow-a)));
+}
+.Root__main-view .marketplace-header .Dropdown-option { padding: 9px 14px; border-radius: 10px; background: none; color: var(--skye-t2); font: 500 14px/20px var(--skye-ui); }
+.Root__main-view .marketplace-header .Dropdown-option:hover { background: rgba(var(--skye-fg-rgb), .09); color: var(--skye-t1); }
+.Root__main-view .marketplace-header .Dropdown-option.is-selected { background: rgba(var(--skye-fg-rgb), .14); color: var(--skye-t1); }
+/* cards scroll up under the tabs: smoke comes in behind the tabs, only once the page has moved (skye.js sets the attribute) */
+.main-topBar-container:has(.marketplace-tabBar) .main-topBar-background::before {
+  content: ""; position: absolute; inset: 0; background: rgba(var(--skye-bg-rgb), .97); opacity: 0; transition: opacity .2s ease;
+}
+.main-topBar-container[data-skye-scrolled]:has(.marketplace-tabBar) .main-topBar-background::before { opacity: 1; }
 .Root__main-view .marketplace-header :is(.searchbar-bar, .marketplace-header-icon-button, .marketplace-sortBox):hover { background: rgba(var(--skye-fg-rgb), .14) !important; }
 .Root__main-view .marketplace-header .searchbar-bar:focus { outline: 0; box-shadow: var(--lux-edge), 0 0 0 1px var(--skye-accent); }
 .marketplace-tabBar-headerItemLink { border-radius: 18px; }
 .marketplace-tabBar-active { border-radius: 18px; background: rgba(var(--skye-fg-rgb), .12); box-shadow: var(--lux-edge); }
-.marketplace-grid .main-card-cardMetadata { font-family: var(--skye-ui); }
+.marketplace-grid .main-card-draggable .main-card-cardMetadata .marketplace-card-desc { font: 400 13px/18px var(--skye-ui); }
 .marketplace-grid .main-card-draggable .main-card-cardMetadata li.marketplace-card__tag,
 .marketplace-grid .main-card-draggable .main-card-cardMetadata .marketplace-card__tags-more-btn {
   font-size: 12px; line-height: 18px; padding: 2px 10px; border-radius: 12px; background: rgba(var(--skye-fg-rgb), .1); color: var(--skye-t2);

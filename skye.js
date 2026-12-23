@@ -421,11 +421,16 @@
     for (const [el, g] of pieces) g.hover += ((!still && seen && el.matches(":hover")) - g.hover) * ease(9);
     draw();
   };
+  // tells user.css that the page is scrolled, so the tabs above it can get a backing
+  const pageMoved = (el) => {
+    if (!(el.clientHeight > 300 && el.closest?.(".Root__main-view"))) return;
+    document.querySelector(".main-topBar-container")?.toggleAttribute("data-skye-scrolled", el.scrollTop > 8);
+  };
   addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; aim = true; wake(); }, { passive: true });
   document.addEventListener("mouseleave", () => { mx = my = -999; px = py = -999; vx = vy = 0; aim = true; wake(); });
   addEventListener("pointerdown", (e) => { clickX = e.clientX; clickY = e.clientY; clickAt = performance.now(); wake(1300); }, { passive: true });
-  for (const type of ["scroll", "wheel", "keydown", "transitionrun", "animationstart"]) document.addEventListener(type, () => {
-    if (type === "scroll") { scrolled = performance.now(); aim = true; }
+  for (const type of ["scroll", "wheel", "keydown", "transitionrun", "animationstart"]) document.addEventListener(type, (e) => {
+    if (type === "scroll") { scrolled = performance.now(); aim = true; pageMoved(e.target); }
     else if (type.length > 7 && document.body.classList.contains("skye-away")) return; // Spotify's own small animations, behind another window
     wake();
   }, { passive: true, capture: true });
@@ -472,6 +477,7 @@
       const path = (e?.location ?? e)?.pathname;
       if (path === last) return; // query-only changes (typing in search) must not replay it
       last = path;
+      document.querySelector(".main-topBar-container")?.removeAttribute("data-skye-scrolled");
       pulse("skye-enter", 1600); cascade(document.body);
     });
     pulse("skye-enter", 2500); cascade(document.body); // first page, slower to load

@@ -677,9 +677,9 @@ const pickColour = (px) => {
     if (!gl || !baked) return;
     paintAir();
     const flat = document.body.classList.contains("skye-flat"), still = isStill(), light = isAngelic(), W = innerWidth, H = innerHeight;
-    const list = [], panels = new Map(), cathedral = document.body.classList.contains("skye-cathedral"), cinema = document.querySelector(".Root__cinema-view")?.childElementCount > 0;
+    const list = [], panels = new Map(), cinema = document.querySelector(".Root__cinema-view")?.childElementCount > 0;
     const piece = (el, g, moving) => {
-      if (cathedral || cinema && g.panel) return;
+      if (cinema && g.panel) return;
       let { left, top, width, height } = el.getBoundingClientRect();
       if (moving) { const [l, t, r, b] = glide.off; left += l; top += t; width += r - l; height += b - t; }
       if (width < 8 || height < 8) return;

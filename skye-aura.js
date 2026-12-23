@@ -261,7 +261,7 @@
   }, true);
 })();
 
-// Skye cathedral mode: the interface sinks away and only the scene, the cover in its window, the title and the sung line stay.
+// Skye cathedral mode: the interface sinks away and only the scene, a small cover, the title and the sung line stay.
 // Entry: button in the player, or profile menu > "Cathedral after 3 minutes idle" (skye:cathedral-idle, "1" = on, off by default).
 // Everything that hides the interface hangs on two classes on <body>; leave() takes them off before it does anything else.
 (function skyeStage() {
@@ -273,31 +273,19 @@
   const calm = () => has("skye-still") || has("skye-away") || document.hidden; // change without motion
   const icon = (n) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">${Spicetify.SVGIcons?.[n] || ""}</svg>`;
   const EXIT = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';
-  // one window per world, drawn in the same 100-wide box as the clip-paths in stage.css
-  const FOIL = [[0, -7], [7, 0], [0, 7], [-7, 0]].map(([x, y]) => `<circle cx="${50 + x}" cy="${35 + y}" r="6.5"/>`).join("");
-  const LANCET = "M1.5 173.5V86.6C1.5 50 20 18 50 1.7C80 18 98.5 50 98.5 86.6V173.5Z", ROUND = "M1.5 145.5V50A48.5 48.5 0 0 1 98.5 50V145.5Z";
-  const RAYS = [30, 60, 90, 120, 150].map((d) => { const c = Math.cos(d * Math.PI / 180), s = Math.sin(d * Math.PI / 180); return `M${(50 - 19 * c).toFixed(1)} ${(52 - 19 * s).toFixed(1)}L${(50 - 47 * c).toFixed(1)} ${(52 - 47 * s).toFixed(1)}`; }).join("");
-  const tracery = (cls, box, frame, d, more) => `<svg class="${cls}" viewBox="0 0 100 ${box}" preserveAspectRatio="none" fill="none" aria-hidden="true">
-    <g class="stone"><path class="frame" d="${frame}"/><path d="${d}"/>${more}</g><g class="edge"><path d="${frame}"/><path d="${d}"/>${more}</g></svg>`;
-
   const stage = document.createElement("div");
   stage.id = "skye-stage";
   stage.tabIndex = -1;
   for (const [k, v] of [["role", "dialog"], ["aria-modal", "true"], ["aria-label", "Cathedral mode. Press Escape to leave"]]) stage.setAttribute(k, v);
-  stage.innerHTML = `<div class="veil"></div><time></time>
-    <div class="hall"><div class="nave">
-      <div class="glow"></div><div class="floor"></div>
-      <div class="window"><canvas width="240" height="420"></canvas><div class="tint"></div><img alt="" draggable="false"></div>
-      ${tracery("gothic", 175, LANCET, "M2 81H98M7 81C7 66 15 51 28.5 43C42 51 50 66 50 81C50 66 58 51 71.5 43C85 51 93 66 93 81", `<circle cx="50" cy="35" r="16.5"/>${FOIL}`)}
-      ${tracery("round", 147, ROUND, `M2 53H98M31 52A19 19 0 0 1 69 52${RAYS}`, "")}
-    </div>
-    <div class="words"><h2 dir="auto"></h2><p class="by" dir="auto"></p><p class="line" dir="auto"></p></div>
+  stage.innerHTML = `<div class="veil"></div><div class="grip"></div>
+    <div class="hall"><img alt="" draggable="false">
+    <div class="words"><p class="line" dir="auto"></p><h2 dir="auto"></h2><p class="by" dir="auto"></p></div>
     <div class="run"><i></i></div>
     <div class="keys"><button type="button" data-do="back" aria-label="Previous" title="Previous">${icon("skip-back")}</button><button type="button" data-do="play"></button><button type="button" data-do="next" aria-label="Next" title="Next">${icon("skip-forward")}</button><button type="button" data-do="leave" title="Leave (Esc)">${EXIT}<span>Leave</span></button></div></div>`;
-  const [time, glass, art, title, by, line, run, play] = ["time", "canvas", "img", "h2", ".by", ".line", ".run i", '[data-do="play"]'].map((q) => stage.querySelector(q));
+  const [art, words, title, by, line, run, play] = ["img", ".words", "h2", ".by", ".line", ".run i", '[data-do="play"]'].map((q) => stage.querySelector(q));
 
   // ---- the song ----
-  let open = false, song = "", lines = null, shown = null, second = -1, minute = "", awakeAt = 0, path = "", every = 0, deep = 0, gone = 0, back = null;
+  let open = false, song = "", lines = null, shown = null, second = -1, awakeAt = 0, path = "", every = 0, deep = 0, gone = 0, back = null;
   const cover = (item) => (item?.metadata?.image_xlarge_url || item?.metadata?.image_large_url || item?.metadata?.image_url || item?.album?.images?.[0]?.url || "").replace(/^spotify:image:/, "https://i.scdn.co/image/");
   const picture = (src) => new Promise((done) => {
     const img = new Image();
@@ -305,59 +293,48 @@
     if (src) img.src = src; else done(null);
     setTimeout(done, 4000, null);
   });
-  // the cover's own colours as leaded diamond panes: a tiny copy, blown up hard-edged and turned 45 degrees
-  const leadGlass = (img) => {
-    const g = glass.getContext("2d"), tiny = document.createElement("canvas"), t = tiny.getContext("2d"), N = 14, S = 26;
-    tiny.width = tiny.height = N;
-    t.filter = "brightness(1.7) saturate(1.25)"; // glass with light behind it
-    if (img) t.drawImage(img, 0, 0, N, N); else { t.fillStyle = "#777"; t.fillRect(0, 0, N, N); }
-    t.filter = "none";
-    for (let i = 0; i < N * N; i++) { t.fillStyle = i * 7919 % 5 < 2 ? `rgba(255,255,255,${i * 31 % 7 / 22})` : `rgba(0,0,0,${i * 17 % 7 / 16})`; t.fillRect(i % N, Math.floor(i / N), 1, 1); } // no two panes alike
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.imageSmoothingEnabled = false;
-    g.translate(120, 120); g.scale(.8, 1.2); g.rotate(Math.PI / 4); g.translate(-N * S / 2, -N * S / 2);
-    g.drawImage(tiny, 0, 0, N * S, N * S);
-    g.strokeStyle = "rgba(6,6,8,.8)"; g.lineWidth = 2.2; g.beginPath();
-    for (let i = 0; i <= N; i++) { g.moveTo(i * S, 0); g.lineTo(i * S, N * S); g.moveTo(0, i * S); g.lineTo(N * S, i * S); }
-    g.stroke();
-  };
-  // biggest title the box in stage.css has room for; once per song or window size
-  const fit = () => {
-    for (let f = 1; f > .3; f *= .94) {
-      title.style.setProperty("--fit", f.toFixed(3));
-      if (title.scrollHeight <= title.clientHeight + 1 && title.scrollWidth <= title.clientWidth + 1) break;
-    }
-  };
   const fill = async (first) => {
     const item = P.data?.item, m = item?.metadata ?? {}, uri = song = item?.uri || "", src = cover(item);
     lines = null; shown = null;
-    if (/^spotify:track:/.test(uri)) window.skyeLyrics?.(item).catch(() => null).then((got) => { if (song === uri) { lines = got?.lines ?? null; sing(); } }) // found by skye-ink.js;
-    if (!first) stage.classList.add("dim"); // the candle goes out, the new song lights it again
+    if (/^spotify:track:/.test(uri)) Promise.resolve(window.skyeLyrics?.(item)).catch(() => null).then((got) => { // found by skye-ink.js
+      if (song !== uri) return;
+      lines = got?.lines ?? null;
+      wordless(!lines); sing();
+    }); else wordless(true);
+    if (!first) stage.classList.add("dim"); // the old song fades out, the new one in
     const [img] = await Promise.all([picture(src), !first && !calm() && new Promise((r) => setTimeout(r, 380))]);
     if (song !== uri) return;
-    leadGlass(img);
     art.hidden = !img;
     if (img) art.src = src;
     title.textContent = m.title || item?.name || "";
     by.textContent = item?.artists?.map((a) => a.name).filter(Boolean).join(", ") || m.artist_name || m.album_title || "";
     shown = null; second = -1;
-    fit(); sing();
+    line.textContent = ""; sing();
     stage.classList.remove("dim");
   };
-  // the sung line; before the first one, and all through a song without synced lyrics, the record it comes from
+  // no synced words: the title takes their place
+  const wordless = (on) => {
+    if (stage.classList.contains("wordless") === on) return;
+    stage.classList.toggle("wordless", on);
+    if (!calm()) words.animate({ opacity: [0, 1] }, { duration: 650, easing: "ease-out" });
+  };
+  const said = (i) => String(lines[i]?.text || "").replace(/[♪♫]/g, "").trim();
+  // The sung line. Before the first one, and in the breaks between, the nearest line waits in the dark: an empty screen looks broken
   const sing = () => {
-    if (!open || !title.textContent) return;
+    if (!open || !lines || !title.textContent) return;
     const now = P.getProgress() + 200;
-    let i = (lines?.length ?? 0) - 1;
+    let i = lines.length - 1;
     while (i >= 0 && lines[i].startTime > now) i--;
     if (i === shown) return;
     shown = i;
-    const album = String(P.data?.item?.metadata?.album_title || P.data?.item?.album?.name || "").replace(/\s+-\s+(Single|EP)$/i, "");
-    const text = i < 0 ? ([by.textContent, title.textContent].includes(album) ? "" : album) : String(lines[i].text || "").replace(/[♪♫]/g, "").trim();
-    line.classList.toggle("album", i < 0);
+    let at = i;
+    while (at >= 0 && !said(at)) at--;
+    if (at < 0) at = lines.findIndex((l, n) => said(n));
+    line.classList.toggle("waits", at !== i);
+    const text = said(at);
     if (text === line.textContent) return;
     line.textContent = text;
-    if (text && !calm()) line.animate({ opacity: [0, 1], translate: ["0 10px", "0 0"] }, { duration: 650, easing: "cubic-bezier(.16, 1, .3, 1)" });
+    if (!calm()) line.animate({ opacity: [0, at === i ? 1 : .4], translate: ["0 10px", "0 0"] }, { duration: 650, easing: "cubic-bezier(.16, 1, .3, 1)" });
   };
   const show = () => { awakeAt = Date.now(); stage.classList.add("awake"); };
   const showKeys = () => {
@@ -365,7 +342,6 @@
     if (play.dataset.is === is) return;
     play.dataset.is = is; play.innerHTML = icon(is); play.title = play.ariaLabel = is === "play" ? "Play" : "Pause";
   };
-  const clock = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" });
   const cinema = () => document.querySelector(".Root__cinema-view")?.childElementCount > 0;
   const here = () => { const l = Spicetify.Platform.History.location; return `${l?.pathname}${l?.search ?? ""}`; };
   const tick = () => {
@@ -374,8 +350,6 @@
       if (!stage.isConnected || !has("skye-cathedral") || here() !== path || cinema()) return leave();
       if (document.hidden) return;
       if (Date.now() - awakeAt > SHOW && !stage.querySelector(".keys :focus-visible")) stage.classList.remove("awake");
-      const now = clock.format(Date.now());
-      if (now !== minute) time.textContent = minute = now;
       showKeys();
       if ((P.data?.item?.uri || "") !== song) return void fill().catch(fail);
       const all = P.getDuration() || 0, at = Math.min(P.getProgress() || 0, all), s = Math.floor(at / 1000);
@@ -396,22 +370,20 @@
       body.append(stage);
       title.textContent = by.textContent = line.textContent = "";
       fill(true).catch(fail);
-      tick0();
+      show(); showKeys();
       void stage.offsetWidth; // start the move from the hidden state
       body.classList.add("skye-cathedral-move", "skye-cathedral");
       stage.focus({ preventScroll: true });
       deep = setTimeout(() => open && body.classList.add("skye-cathedral-deep"), calm() ? 0 : MOVE + 20); // now Spotify stops painting the interface
       every = setInterval(tick, 250);
-      addEventListener("resize", fit);
       button.active = true;
     } catch (e) { fail(e); }
   };
-  const tick0 = () => { show(); showKeys(); time.textContent = minute = clock.format(Date.now()); };
   const leave = () => {
     body.classList.remove("skye-cathedral-deep");
     if (!open) return body.classList.remove("skye-cathedral");
     open = false;
-    clearTimeout(deep); clearInterval(every); removeEventListener("resize", fit);
+    clearTimeout(deep); clearInterval(every);
     void body.offsetWidth; // visible again before it fades in
     body.classList.remove("skye-cathedral");
     song = ""; lastInput = Date.now();
@@ -443,7 +415,7 @@
   // a page change always brings the interface back
   Spicetify.Platform.History.listen?.(() => { if (open) leave(); });
 
-  const button = new Spicetify.Playbar.Button("Cathedral mode", '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3 14.5V8.5C3 5.3 5 2.6 8 1c3 1.6 5 4.3 5 7.5v6zM8 6.5v8M3 9.5h10"/></svg>', () => (open ? leave() : enter()));
+  const button = new Spicetify.Playbar.Button("Cathedral mode", '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2.5 14V3h2.5v2.5h1.750V3h2.5v2.5H11V3h2.5v11zM6.5 14v-2.5a1.5 1.5 0 0 1 3 0V14"/></svg>', () => (open ? leave() : enter()));
   button.element.classList.add("skye-stage-button");
 
   // ---- after 3 minutes without mouse or keys, while music plays ----

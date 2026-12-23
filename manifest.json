@@ -1,0 +1,26 @@
+{
+  "name": "Skye",
+  "description": "Gothic cathedral and angelic sky, one click apart. Liquid glass, star ratings and a best-songs queue.",
+  "preview": "preview.png",
+  "readme": "README.md",
+  "usercss": "user.css",
+  "schemes": "color.ini",
+  "include": [
+    "https://raw.githubusercontent.com/saahsaal2034-alt/skye/main/skye.js",
+    "https://raw.githubusercontent.com/saahsaal2034-alt/skye/main/skye-rate.js",
+    "https://raw.githubusercontent.com/saahsaal2034-alt/skye/main/skye-sync.js"
+  ],
+  "authors": [
+    {
+      "name": "saahsaal2034-alt",
+      "url": "https://github.com/saahsaal2034-alt"
+    }
+  ],
+  "tags": [
+    "dark",
+    "light",
+    "glass",
+    "gothic",
+    "ratings"
+  ]
+}

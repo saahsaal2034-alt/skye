@@ -1,0 +1,2204 @@
+/* ==========================================================================
+   Skye glass theme for Spicetify (folder name: Gothic)
+   One continuous cathedral image behind the whole app, see-through glass
+   surfaces, white/silver text, accent from color.ini (--spice-button).
+   Selectors: Spicetify vars, Root__/main-* stable classes, [data-testid].
+   ========================================================================== */
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("fonts/CormorantGaramond.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root, body {
+  --skye-fg-rgb: 255, 255, 255;
+  --skye-bg-rgb: 12, 12, 13;
+  --skye-shadow-rgb: 0, 0, 0;
+  --skye-shadow-a: 1;
+  --skye-strong: #fff;
+  --skye-play-icon: #fff;
+  --skye-accent-ink: var(--spice-button-active);
+  --skye-divider: url("divider-gothic.png");
+  --skye-ui: SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --skye-name: SpotifyMixUITitle, SpotifyMixUITitle-Arab, SpotifyMixUITitle-Cyrl, SpotifyMixUITitle-Grek, SpotifyMixUITitle-Hebr, SpotifyMixUITitle-Thai, "Segoe UI Variable Display", sans-serif;   /* names: songs, playlists, cards */
+  --skye-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --skye-t1: rgba(var(--skye-fg-rgb), .90);
+  --skye-t2: rgba(var(--skye-fg-rgb), .70);
+  --skye-t3: rgba(var(--skye-fg-rgb), .50);
+  --skye-line: rgba(var(--skye-fg-rgb), .12);
+  --skye-line-hi: rgba(var(--skye-fg-rgb), .20);
+  --skye-glass: rgba(var(--skye-bg-rgb), .22);
+  --skye-glass-lo: rgba(var(--skye-bg-rgb), .10);
+  --skye-glass-hover: rgba(var(--skye-fg-rgb), .07);
+  --skye-solid: rgba(var(--skye-bg-rgb), .94);
+  --skye-r: 12px;
+  --skye-accent: var(--spice-button);
+  --skye-accent-rgb: var(--spice-rgb-button);
+  --skye-ease: cubic-bezier(.22, .61, .36, 1);
+  --skye-glide: cubic-bezier(.16, 1, .3, 1);
+  --skye-spring: cubic-bezier(.34, 1.45, .5, 1);
+
+  --encore-body-font-stack: var(--skye-ui) !important;
+  --encore-title-font-stack: var(--skye-ui) !important;
+  --encore-variable-font-stack: var(--skye-ui) !important;
+  --encore-text-font-family: var(--skye-ui) !important;
+}
+
+/* ---------- Background: obsidian nave, moonlight, a cathedral window drawn in hairlines ---------- */
+/* Static fallback on body; #skye-bg (added by skye.js) is the same picture and drifts with the mouse. */
+/* Base colour lives on <html> only: a background on <body> would paint OVER the z-index:-1 picture layer. */
+html { background: #08080a !important; }
+body { background: transparent !important; }
+body {
+  font-family: var(--skye-ui) !important;
+  color: var(--skye-t1);
+  -webkit-font-smoothing: antialiased;
+}
+body::before, #skye-bg {
+  background:
+    radial-gradient(60% 55% at 50% 58%, rgba(8, 8, 10, .46), rgba(8, 8, 10, .30) 70%, rgba(8, 8, 10, .18) 100%), /* calm centre behind panels */
+    linear-gradient(180deg, rgba(8, 8, 10, .32) 0%, rgba(8, 8, 10, .18) 30%, rgba(8, 8, 10, .42) 100%),
+    url("gothic-bg.webp") 50% 40% / cover no-repeat,
+    #08080a !important;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+body.skye-has-bg::before { display: none; }
+#skye-bg {
+  position: fixed;
+  inset: -28px;                 /* room for the parallax shift */
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform;
+  contain: strict;
+}
+#skye-bg::after {               /* vignette */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(115% 95% at 50% 40%, transparent 45%, rgba(0, 0, 0, .70) 100%);
+}
+/* Static stone grain over everything behind the UI. Painted once, tiled. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .6;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Make Spotify's own layers transparent ---------- */
+.Root, .Root__top-container, #main, .Root__main-view, .main-view-container,
+.main-view-container__scroll-node, .main-view-container__scroll-node-child,
+.Root__nav-bar, .Root__right-sidebar, .Root__now-playing-bar, .Root__globalNav,
+.main-home-homeHeader, .main-entityHeader-backgroundColor, .main-actionBarBackground-background,
+.main-topBar-background, .main-yourLibraryX-library, .main-yourLibraryX-libraryContainer,
+.main-nowPlayingBar-container, .main-nowPlayingBar-nowPlayingBar {
+  background: transparent !important;
+  background-image: none !important;
+}
+.main-home-homeHeader, .main-entityHeader-backgroundColor, .main-actionBarBackground-background,
+.main-entityHeader-overlay { display: none !important; }
+
+/* Encore surface tokens inside the app regions → glass. Menus/dialogs live in portals and stay solid. */
+.Root__nav-bar,
+.Root__main-view,
+.Root__right-sidebar,
+.Root__now-playing-bar,
+.Root__globalNav,
+:is(.Root__nav-bar, .Root__main-view, .Root__right-sidebar, .Root__now-playing-bar, .Root__globalNav) .encore-dark-theme,
+:is(.Root__nav-bar, .Root__main-view, .Root__right-sidebar, .Root__now-playing-bar, .Root__globalNav) .encore-base-set {
+  --background-base: transparent !important;
+  --background-highlight: rgba(var(--skye-fg-rgb), .07) !important;
+  --background-press: rgba(var(--skye-fg-rgb), .04) !important;
+  --background-elevated-base: rgba(var(--skye-fg-rgb), .06) !important;
+  --background-elevated-highlight: rgba(var(--skye-fg-rgb), .10) !important;
+  --background-elevated-press: rgba(var(--skye-fg-rgb), .04) !important;
+  --background-tinted-base: rgba(var(--skye-fg-rgb), .07) !important;
+  --background-tinted-highlight: rgba(var(--skye-fg-rgb), .11) !important;
+  --background-tinted-press: rgba(var(--skye-fg-rgb), .05) !important;
+  --text-base: var(--skye-t1) !important;
+  --text-subdued: var(--skye-t2) !important;
+  --essential-subdued: var(--skye-t3) !important;
+  --decorative-subdued: var(--skye-line) !important;
+  --text-bright-accent: var(--skye-accent-ink) !important;
+  --essential-bright-accent: var(--skye-accent) !important;
+}
+
+/* ---------- Glass panels ---------- */
+.Root__nav-bar, .Root__main-view, .Root__right-sidebar:not(.Root__right-sidebar-collapsed) {
+  border: 1px solid var(--skye-line) !important;
+  border-radius: var(--skye-r) !important;
+  overflow: hidden;
+}
+.Root__nav-bar, .Root__right-sidebar { background: var(--skye-glass) !important; }
+.Root__main-view { background: var(--skye-glass-lo) !important; }
+.Root__now-playing-bar {
+  background: linear-gradient(to top, rgba(var(--skye-bg-rgb), .40), rgba(var(--skye-bg-rgb), .12)) !important;
+  border-top: 1px solid var(--skye-line) !important;
+}
+/* Top bar inside main view: clear, gains glass when content scrolls under it */
+.main-topBar-container { background: transparent !important; }
+.main-entityHeader-container, .main-entityHeader-adaptiveHeaderContainer { background: transparent !important; }
+
+/* ---------- Typography ---------- */
+.encore-text, button, input, textarea, select { font-family: var(--skye-ui) !important; }
+.encore-text-headline-large, .encore-text-headline-medium,
+.main-entityHeader-title, [data-testid="entityTitle"] h1, [data-testid="entityTitle"] span {
+  font-family: var(--skye-serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: .01em;
+  color: var(--skye-t1) !important;
+  text-shadow: 0 2px 18px rgba(var(--skye-shadow-rgb), calc(.55 * var(--skye-shadow-a)));
+}
+.encore-text-subdued, .main-trackList-trackListRow .encore-text-body-small { color: var(--skye-t2); }
+
+/* ---------- Cards ---------- */
+/* Cards float bare on the dark; a glass reliquary frame appears only on hover (no boxy grid at rest). */
+.main-card-card {
+  background: transparent !important;
+  border: 1px solid transparent;
+  border-radius: var(--skye-r) !important;
+  transition: background-color .3s var(--skye-ease), border-color .3s var(--skye-ease), translate .45s var(--skye-spring);
+}
+.main-card-card:hover {
+  background: linear-gradient(180deg, rgba(var(--skye-fg-rgb), .07), rgba(var(--skye-fg-rgb), .025)) !important;
+  border-color: var(--skye-line-hi);
+}
+.main-card-card img { box-shadow: 0 10px 28px rgba(var(--skye-shadow-rgb), calc(.6 * var(--skye-shadow-a))); }
+.main-card-card img, .main-coverSlot-slot img, [data-testid="cover-art-image"] { border-radius: 8px !important; }
+
+/* ---------- Track lists: only the hover colour fades on rows (cost) ---------- */
+.main-trackList-trackListRow { border-radius: 8px; transition: background-color .18s var(--skye-ease) !important; }
+.main-trackList-trackListRow:is(:hover, [data-skye-hot]) { background: rgba(var(--skye-fg-rgb), .07) !important; }
+.main-trackList-trackListRow[aria-selected="true"], .main-trackList-selected {
+  background: rgba(var(--skye-fg-rgb), .12) !important;
+}
+.main-trackList-trackListHeader { background: transparent !important; }
+.main-trackList-trackListHeader[class*="Stuck"], .main-trackList-trackListHeader.main-trackList-trackListHeaderStuck {
+  background: rgba(var(--skye-bg-rgb), .82) !important;
+  border-bottom: 1px solid var(--skye-line);
+}
+/* currently playing row title gets the accent */
+.main-trackList-playingIcon, .main-trackList-trackListRow [aria-current="true"],
+.main-trackList-trackListRow .main-trackList-rowTitle[class*="active"] { color: var(--skye-accent) !important; }
+
+/* ---------- Play buttons: soft glow ---------- */
+/* "Moon seal": dark glass disc, silver ring, accent glow, white icon (not a flat white circle). */
+.main-playButton-PlayButton button > span, [data-testid="play-button"] > span,
+[data-testid="control-button-playpause"] {
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 255, 255, .22), transparent 62%),
+    rgba(var(--skye-bg-rgb), .72) !important;
+  color: var(--skye-play-icon) !important;
+  border: 1px solid rgba(var(--skye-accent-rgb), .75) !important;
+  box-shadow:
+    0 0 0 3px rgba(var(--skye-fg-rgb), .06),
+    0 0 24px rgba(var(--skye-accent-rgb), .38),
+    inset 0 1px 0 rgba(var(--skye-fg-rgb), .25),
+    0 6px 18px rgba(var(--skye-shadow-rgb), calc(.55 * var(--skye-shadow-a))) !important;
+  transition: transform .4s var(--skye-spring), scale .25s var(--skye-ease), border-color .25s var(--skye-ease) !important;
+}
+.main-playButton-PlayButton button:hover > span, [data-testid="play-button"]:hover > span,
+[data-testid="control-button-playpause"]:hover {
+  transform: scale(1.06);
+  border-color: rgba(var(--skye-fg-rgb), .95) !important;
+}
+:is(.main-playButton-PlayButton, [data-testid="play-button"], [data-testid="control-button-playpause"]) svg {
+  fill: var(--skye-play-icon) !important;
+  color: var(--skye-play-icon) !important;
+  filter: drop-shadow(0 0 4px rgba(var(--skye-accent-rgb), .6));
+}
+
+/* Other accent uses */
+[aria-checked="true"] svg, button[aria-pressed="true"] svg,
+.main-repeatButton-button[aria-checked="true"], [data-testid="control-button-shuffle"][aria-checked="true"] {
+  color: var(--skye-accent) !important;
+  fill: var(--skye-accent) !important;
+}
+
+/* ---------- Progress / volume bars ---------- */
+.x-progressBar-progressBarBg { --bg-color: rgba(var(--skye-fg-rgb), .16) !important; }
+.x-progressBar-fillColor { background-color: var(--skye-accent) !important; }
+.progress-bar { --fg-color: var(--skye-accent) !important; --bg-color: rgba(var(--skye-fg-rgb), .16) !important; }
+.progress-bar__slider, [data-testid="progress-bar-handle"] { background: var(--skye-strong) !important; }
+/* animated sheen on the now-playing bar only, only while playing (body.skye-playing set by JS) */
+.Root__now-playing-bar [data-testid="playback-progressbar"] .x-progressBar-fillColor { overflow: hidden; position: relative; }
+.Root__now-playing-bar [data-testid="playback-progressbar"] .x-progressBar-fillColor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(var(--skye-fg-rgb), .55), transparent);
+  transform: translateX(-100%);
+  opacity: 0;
+}
+body.skye-playing .Root__now-playing-bar [data-testid="playback-progressbar"] .x-progressBar-fillColor::after {
+  opacity: 1;
+  animation: skye-sheen 5s linear infinite;
+}
+@keyframes skye-sheen { to { transform: translateX(100%); } }
+
+/* ---------- Now playing bar ---------- */
+.main-nowPlayingWidget-coverArt img, [data-testid="now-playing-widget"] img { border-radius: 8px !important; }
+[data-testid="context-item-info-title"] a, [data-testid="context-item-link"] { color: var(--skye-t1) !important; }
+[data-testid="context-item-info-subtitles"] a { color: var(--skye-t2) !important; }
+
+/* ---------- Global nav / search ---------- */
+.main-globalNav-searchInputContainer input, .x-searchInput-searchInputInput, [data-testid="search-input"] {
+  background: rgba(var(--skye-fg-rgb), .07) !important;
+  border: 1px solid var(--skye-line) !important;
+  border-radius: 999px !important;
+  color: var(--skye-t1) !important;
+  transition: background-color .2s var(--skye-ease), border-color .2s var(--skye-ease);
+}
+.main-globalNav-searchInputContainer input:hover, .main-globalNav-searchInputContainer input:focus {
+  background: rgba(var(--skye-fg-rgb), .11) !important;
+  border-color: var(--skye-line-hi) !important;
+}
+.main-globalNav-navLink, .main-topBar-button, .main-globalNav-historyButtons button {
+  background: rgba(var(--skye-fg-rgb), .07) !important;
+  border: 1px solid var(--skye-line) !important;
+  transition: background-color .2s var(--skye-ease);
+}
+.main-globalNav-navLink:hover, .main-topBar-button:hover { background: rgba(var(--skye-fg-rgb), .12) !important; }
+.search-searchCategory-categoryGrid > div > div, [data-testid="search-category-card"] { border-radius: var(--skye-r) !important; }
+
+/* Filter chips / pills (home, library, search) */
+:is(.main-home-filterChipsSection, .main-yourLibraryX-filterArea, .search-searchCategory-contentArea) [role="checkbox"] > span, .main-yourLibraryX-filterArea button > span, .main-home-filterChipsSection button > span {
+  border: 1px solid var(--skye-line);
+}
+
+/* ---------- Library list ---------- */
+.main-yourLibraryX-listItem > div:hover, .main-yourLibraryX-listItem [role="button"]:hover { background: var(--skye-glass-hover) !important; }
+.main-yourLibraryX-listItem [aria-selected="true"], .main-yourLibraryX-listItem [aria-current="page"] { background: rgba(var(--skye-fg-rgb), .10) !important; }
+.main-yourLibraryX-header { border-bottom: 1px solid transparent; }
+
+/* ---------- Right sidebar: Now Playing view + queue ---------- */
+.main-nowPlayingView-coverArtContainer img { border-radius: var(--skye-r) !important; box-shadow: 0 10px 40px rgba(var(--skye-shadow-rgb), calc(.55 * var(--skye-shadow-a))); }
+.main-nowPlayingView-aboutArtist, .main-nowPlayingView-queue, .main-nowPlayingView-panel,
+.main-nowPlayingView-nowPlayingWidget ~ div section, .main-nowPlayingView-contextItemInfo ~ div > div {
+  background: rgba(var(--skye-bg-rgb), .30) !important;
+  border: 1px solid var(--skye-line);
+  border-radius: var(--skye-r) !important;
+}
+.main-nowPlayingView-queueItem:hover { background: var(--skye-glass-hover) !important; }
+
+/* ---------- Lyrics: bright active line, dim others, over the background ---------- */
+[data-testid="lyrics-container"], .lyrics-lyricsContainer-LyricsContainer {
+  --lyrics-color-active: var(--skye-strong) !important;
+  --lyrics-color-passed: rgba(var(--skye-fg-rgb), .55) !important;
+  --lyrics-color-inactive: rgba(var(--skye-fg-rgb), .34) !important;
+  --lyrics-color-background: transparent !important;
+  --lyrics-color-messaging: rgba(var(--skye-fg-rgb), .7) !important;
+  background: transparent !important;
+}
+/* data-skye-lyrics: skye.js puts it on every lyrics view. */
+/* Cinema lyrics overlay (#lyrics-cinema covers library + main view) and the in-panel lyrics:
+   kill every solid track-colour layer so the cathedral shows through. */
+.Root__lyrics-cinema, #lyrics-cinema, .Root__cinema-view {
+  background: rgba(var(--skye-bg-rgb), .62) !important;   /* lyrics need a calm field whatever the backdrop is */
+  border: 1px solid var(--skye-line);
+  border-radius: var(--skye-r);
+  overflow: hidden;
+}
+[data-skye-lyrics]:not(#_),
+[data-skye-lyrics]:not(#_) div:not([class*="video"]):not([data-testid*="video"]),
+[data-skye-lyrics]:not(#_) section:not([class*="video"]):not([data-testid*="video"]),
+[data-skye-lyrics]:not(#_) main:not([class*="video"]):not([data-testid*="video"]),
+[data-skye-lyrics]:not(#_) header:not([class*="video"]):not([data-testid*="video"]),
+[data-skye-lyrics]:not(#_) footer:not([class*="video"]):not([data-testid*="video"]) {
+  --lyrics-color-active: var(--skye-strong) !important;
+  --lyrics-color-passed: rgba(var(--skye-fg-rgb), .50) !important;
+  --lyrics-color-inactive: rgba(var(--skye-fg-rgb), .32) !important;
+  --lyrics-color-background: transparent !important;
+  --lyrics-color-messaging: rgba(var(--skye-fg-rgb), .7) !important;
+  --background-base: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+[data-skye-lyrics]:not(#_) div::before,
+[data-skye-lyrics]:not(#_) section::before,
+[data-skye-lyrics]:not(#_) div::after,
+[data-skye-lyrics]:not(#_) section::after {
+  background: none !important;
+}
+[data-testid="lyrics-npv-section"] { border: 1px solid var(--skye-line); border-radius: var(--skye-r) !important; background: rgba(var(--skye-bg-rgb), .30) !important; }
+/* lines: serif, soft glow on the active one */
+[data-skye-lyrics]:not(#_) div:not(button div),
+.lyrics-lyricsContent-text {
+  font-family: var(--skye-serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: .005em;
+}
+[data-testid="lyrics-line"], .lyrics-lyricsContent-text {
+  transition: color .35s var(--skye-ease), opacity .35s var(--skye-ease), text-shadow .35s var(--skye-ease);
+}
+[data-testid="lyrics-line"][class*="active" i], [data-testid="lyrics-line"][aria-current="true"] {
+  text-shadow: 0 0 22px rgba(var(--skye-accent-rgb), .35), 0 2px 12px rgba(var(--skye-shadow-rgb), calc(.6 * var(--skye-shadow-a)));
+}
+/* buttons in the lyrics header: glass pills */
+#lyrics-cinema button { transition: background-color .2s var(--skye-ease); }
+#lyrics-cinema button:not([data-testid="play-button"]) { background-color: rgba(var(--skye-fg-rgb), .07) !important; border-radius: 999px; }
+#lyrics-cinema button:hover { background-color: rgba(var(--skye-fg-rgb), .14) !important; }
+
+/* ---------- Nothing that breaks the mood: ads, promos, onboarding ---------- */
+[data-testid="home-ads-container"], .home-ads-container, [data-testid="home-ad-card"],
+[data-testid="embedded-ad-carousel"], [data-testid="home-dsa-message-banner"], [data-testid="concert-promo"],
+[data-testid="upsell-download-app-button"], [data-testid="social-prompting-chips"],
+[data-testid="ai-disclosure-banner"], [data-testid="sponsored-recommendation-modal-trigger"] {
+  display: none !important;
+}
+
+/* ---------- Buttons: glass with silver edge, never flat white ---------- */
+:is([data-encore-id="buttonPrimary"], [data-encore-id="buttonSecondary"]) > span,
+[data-encore-id="buttonPrimary"]:not(:has(> span)),
+[data-encore-id="buttonSecondary"]:not(:has(> span)) {
+  background: linear-gradient(180deg, rgba(var(--skye-fg-rgb), .14), rgba(var(--skye-fg-rgb), .05)) !important;
+  color: var(--skye-t1) !important;
+  border: 1px solid rgba(var(--skye-accent-rgb), .55) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--skye-fg-rgb), .18), 0 0 16px rgba(var(--skye-accent-rgb), .15) !important;
+  transition: background-color .2s var(--skye-ease), border-color .2s var(--skye-ease) !important;
+}
+:is([data-encore-id="buttonPrimary"], [data-encore-id="buttonSecondary"]):hover > span {
+  background: linear-gradient(180deg, rgba(var(--skye-fg-rgb), .22), rgba(var(--skye-fg-rgb), .08)) !important;
+  border-color: rgba(var(--skye-fg-rgb), .85) !important;
+}
+/* Filter chips: glass; selected = brighter glass + silver ring (not solid white) */
+[data-encore-id="chip"], :is(.main-home-filterChipsSection, .main-yourLibraryX-filterArea, .search-searchCategory-contentArea) [role="checkbox"] > span, .main-home-filterChipsSection button > span {
+  background: rgba(var(--skye-bg-rgb), .45) !important;
+  color: var(--skye-t1) !important;
+  border: 1px solid var(--skye-line) !important;
+  transition: background-color .2s var(--skye-ease), border-color .2s var(--skye-ease);
+}
+[data-encore-id="chip"]:hover, :is(.main-home-filterChipsSection, .main-yourLibraryX-filterArea, .search-searchCategory-contentArea) [role="checkbox"]:hover > span { background: rgba(var(--skye-fg-rgb), .12) !important; }
+[aria-checked="true"] > [data-encore-id="chip"], [data-encore-id="chip"][aria-checked="true"],
+:is(.main-home-filterChipsSection, .main-yourLibraryX-filterArea, .search-searchCategory-contentArea) [role="checkbox"][aria-checked="true"] > span {
+  background: rgba(var(--skye-fg-rgb), .18) !important;
+  border-color: rgba(var(--skye-accent-rgb), .9) !important;
+  color: var(--skye-strong) !important;
+  box-shadow: 0 0 14px rgba(var(--skye-accent-rgb), .25);
+}
+/* Home shortcut tiles: glass with border */
+.Root__main-view [data-testid="home-page"] [data-encore-id="card"]:not(.main-card-card),
+.Root__main-view [data-testid="home-page"] .main-shelf-shelf ~ div [role="group"] > div {
+  background: rgba(var(--skye-bg-rgb), .55) !important;
+  border: 1px solid var(--skye-line);
+  border-radius: 10px !important;
+}
+
+/* ---------- Gothic mood ---------- */
+/* Section titles in the serif, small caps, with a fading hairline */
+.Root__main-view section h2, .Root__main-view section h2 a, .main-shelf-shelf h2 {
+  font-family: var(--skye-serif) !important;
+  font-weight: 600 !important;
+  font-size: 1.85rem !important;
+  font-variant: small-caps;
+  letter-spacing: .04em;
+  text-shadow: 0 2px 14px rgba(var(--skye-shadow-rgb), calc(.6 * var(--skye-shadow-a)));
+}
+/* fading hairline under the title; absolute so it never pushes "Show all" out of line */
+.Root__main-view section h2 { position: relative; padding-bottom: 14px; }
+.Root__main-view section h2::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  bottom: -10px;
+  width: 300px;
+  height: 22px;
+  background: var(--skye-divider) left center / contain no-repeat;
+  opacity: .85;
+  pointer-events: none;
+}
+/* "Show all" links: quiet silver small caps */
+.Root__main-view section header a:not(h2 a) {
+  color: var(--skye-t3) !important;
+  font-variant: small-caps;
+  letter-spacing: .08em;
+  transition: color .2s var(--skye-ease);
+}
+.Root__main-view section header a:not(h2 a):hover { color: var(--skye-t1) !important; }
+
+/* Colour drained toward monochrome; full colour returns on hover.
+   Tune with --skye-art (1 = no change, 0 = black and white). */
+:root { --skye-art: .3; }
+/* library tiles incl. the coloured Liked Songs / Your Episodes squares, and the player's left side
+   (cover + any badge an extension adds there): small elements, so the filter is cheap */
+.main-yourLibraryX-listItem, .main-nowPlayingBar-left, .main-nowPlayingView-coverArtContainer,
+.main-nowPlayingView-queueItem, [data-testid="now-playing-widget"] {
+  filter: saturate(var(--skye-art));
+  transition: filter .35s var(--skye-ease);
+}
+.main-yourLibraryX-listItem:hover, .main-nowPlayingBar-left:hover { filter: none; }
+:is(.main-card-card, .main-card-cardContainer, .main-yourLibraryX-listItem, .main-trackList-trackListRow, .main-nowPlayingView-queueItem,
+    [data-testid="home-page"] [role="group"]) img {
+  filter: saturate(var(--skye-art)) contrast(1.06) brightness(.94);
+  transition: filter .35s var(--skye-ease);
+}
+:is(.main-card-card, .main-card-cardContainer, .main-yourLibraryX-listItem, .main-trackList-trackListRow, .main-nowPlayingView-queueItem,
+    [data-testid="home-page"] [role="group"]):hover img { filter: none; }
+.main-trackList-trackListRow img { transition: none; }
+
+/* ---------- Full-screen / NPV full mode ---------- */
+.npv-main-container, [class*="fullscreen"] .npv-background-color, .npv-background-image,
+[data-testid="fullscreen-mode-container"] { background: transparent !important; }
+
+/* ---------- Menus, tooltips, dialogs, toasts (portals: solid glass, small area → blur OK) ---------- */
+.main-contextMenu-menu, #context-menu ul, [data-testid="context-menu"] ul, .main-contextMenu-tippy > div > div {
+  background: var(--skye-solid) !important;
+  border: 1px solid var(--skye-line) !important;
+  border-radius: var(--skye-r) !important;
+  box-shadow: 0 16px 48px rgba(var(--skye-shadow-rgb), calc(.6 * var(--skye-shadow-a))) !important;
+  backdrop-filter: blur(12px);
+}
+.main-contextMenu-menuItemButton:hover, .main-contextMenu-menuItemButton:focus { background: rgba(var(--skye-fg-rgb), .08) !important; }
+[role="tooltip"] > div, .main-tooltip-tooltip {
+  background: var(--skye-solid) !important;
+  color: var(--skye-t1) !important;
+  border: 1px solid var(--skye-line);
+  border-radius: 8px !important;
+}
+[data-testid="dialog-root"] [role="dialog"], .GenericModal {
+  background: var(--skye-solid) !important;
+  border: 1px solid var(--skye-line);
+  border-radius: 16px !important;
+}
+[class$="-snackbar"], [class*="-snackbar "], .main-snackbar-snackbar, #skye-toast-host > div {
+  background: var(--skye-solid) !important;
+  color: var(--skye-t1) !important;
+  border: 1px solid var(--skye-line) !important;
+  border-left: 3px solid var(--skye-accent) !important;
+  border-radius: var(--skye-r) !important;
+  box-shadow: 0 12px 36px rgba(var(--skye-shadow-rgb), calc(.55 * var(--skye-shadow-a))) !important;
+  backdrop-filter: blur(12px);
+}
+
+/* ---------- Scrollbars ---------- */
+.os-scrollbar-handle { background: rgba(var(--skye-fg-rgb), .22) !important; border-radius: 99px !important; }
+.os-scrollbar-handle:hover { background: rgba(var(--skye-fg-rgb), .38) !important; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(var(--skye-fg-rgb), .22); border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+::selection { background: rgba(var(--skye-accent-rgb), .45); color: var(--skye-strong); }
+:focus-visible { outline-color: var(--skye-accent) !important; }
+
+/* ==========================================================================
+   ANGELIC mode — toggled by the top-bar button (body.skye-angelic, set by skye.js)
+   Ivory and pearl glass, soft gold, light from above, a halo and wings in gold hairlines.
+   Every rule above reads these variables, so only the palette and backdrop change here.
+   ========================================================================== */
+body.skye-angelic {
+  --skye-fg-rgb: 46, 38, 52;
+  --skye-bg-rgb: 246, 238, 224;
+  --skye-shadow-rgb: 120, 94, 52;
+  --skye-shadow-a: .32;
+  --skye-strong: #1f1923;
+  --skye-play-icon: #6e521c;
+  --skye-accent-ink: #6e521c;
+  --skye-divider: url("divider-angelic.png");
+  --skye-accent: #b08d48;
+  --skye-accent-rgb: 176, 141, 72;
+  --skye-line: rgba(156, 122, 54, .26);
+  --skye-line-hi: rgba(156, 122, 54, .45);
+  --skye-glass: rgba(246, 238, 224, .26);
+  --skye-glass-lo: rgba(246, 238, 224, .12);
+  --skye-glass-hover: rgba(176, 141, 72, .10);
+  --skye-solid: rgba(234, 225, 209, .97);
+  --skye-art: .55;
+  /* Spicetify / Spotify palette, so menus, dialogs and untouched parts follow too */
+  --spice-text: #2e2634;            --spice-rgb-text: 46, 38, 52;
+  --spice-subtext: #5f5468;         --spice-rgb-subtext: 95, 84, 104;
+  --spice-main: #d9cfbd;            --spice-rgb-main: 217, 207, 189;
+  --spice-main-elevated: #e3dacb;   --spice-rgb-main-elevated: 227, 218, 203;
+  --spice-highlight: #cfc3ad;       --spice-rgb-highlight: 207, 195, 173;
+  --spice-highlight-elevated: #c6b89f; --spice-rgb-highlight-elevated: 198, 184, 159;
+  --spice-sidebar: #d9cfbd;         --spice-rgb-sidebar: 217, 207, 189;
+  --spice-player: #d9cfbd;          --spice-rgb-player: 217, 207, 189;
+  --spice-card: #e3dacb;            --spice-rgb-card: 227, 218, 203;
+  --spice-shadow: #7a6440;          --spice-rgb-shadow: 122, 100, 64;
+  --spice-selected-row: #2e2634;    --spice-rgb-selected-row: 46, 38, 52;
+  --spice-button: #b08d48;          --spice-rgb-button: 176, 141, 72;
+  --spice-button-active: #c9a55c;   --spice-rgb-button-active: 201, 165, 92;
+  --spice-button-disabled: #cfc4b0; --spice-rgb-button-disabled: 207, 196, 176;
+  --spice-tab-active: #e2d7c3;      --spice-rgb-tab-active: 226, 215, 195;
+  --spice-notification: #ebe3d4;    --spice-rgb-notification: 235, 227, 212;
+  --spice-misc: #9a8e7c;            --spice-rgb-misc: 154, 142, 124;
+}
+html.skye-ivory { background: #d6cbb7 !important; }
+
+/* Angelic pop-ups (dialogs, menus, tooltips) render outside the app panels, so they need the light palette set here */
+body.skye-angelic [data-testid="dialog-root"]:not(#_),
+body.skye-angelic [role="dialog"]:not(#_),
+body.skye-angelic .GenericModal:not(#_),
+body.skye-angelic [role="menu"]:not(#_),
+body.skye-angelic #context-menu,
+body.skye-angelic [data-tippy-root]:not(#_),
+body.skye-angelic :is([data-testid="dialog-root"], [role="dialog"], .GenericModal, [role="menu"], #context-menu, [data-tippy-root]) .encore-dark-theme,
+body.skye-angelic :is([data-testid="dialog-root"], [role="dialog"], .GenericModal, [role="menu"], #context-menu, [data-tippy-root]) .encore-base-set,
+body.skye-angelic :is([data-testid="dialog-root"], [role="dialog"], .GenericModal, [role="menu"], #context-menu, [data-tippy-root]) .encore-inverted-light-set,
+body.skye-angelic :is([data-testid="dialog-root"], [role="dialog"], .GenericModal, [role="menu"], #context-menu, [data-tippy-root]) .encore-announcement-set {
+  --background-base: #eae1d1 !important;
+  --background-highlight: rgba(46, 38, 52, .07) !important;
+  --background-press: rgba(46, 38, 52, .12) !important;
+  --background-elevated-base: #efe7d9 !important;
+  --background-elevated-highlight: #e4d9c6 !important;
+  --background-elevated-press: #dccfb9 !important;
+  --background-tinted-base: rgba(46, 38, 52, .07) !important;
+  --background-tinted-highlight: rgba(46, 38, 52, .11) !important;
+  --text-base: #2e2634 !important;
+  --text-subdued: rgba(46, 38, 52, .66) !important;
+  --essential-base: #2e2634 !important;
+  --essential-subdued: rgba(46, 38, 52, .45) !important;
+  --decorative-subdued: rgba(156, 122, 54, .25) !important;
+  --text-bright-accent: #6e521c !important;
+  --essential-bright-accent: #b08d48 !important;
+  color: #2e2634;
+}
+body.skye-angelic :is([data-testid="dialog-root"] [role="dialog"], .GenericModal) * { border-color: rgba(156, 122, 54, .22); }
+
+body.skye-angelic #skye-bg {
+  background:
+    radial-gradient(55% 50% at 50% 60%, rgba(214, 203, 183, .50), rgba(214, 203, 183, .20) 70%, transparent 100%), /* soft field behind panels */
+    linear-gradient(rgba(92, 74, 46, .16), rgba(92, 74, 46, .16)),                  /* overall dim: takes the glare off */
+    url("angelic-bg.webp") 50% 35% / cover no-repeat,
+    #d6cbb7 !important;
+}
+body.skye-angelic #skye-bg::after { background: radial-gradient(120% 95% at 50% 35%, transparent 55%, rgba(120, 96, 58, .30) 100%); }
+body.skye-angelic::after { filter: invert(1); opacity: .28; }      /* grain becomes fine paper texture */
+body.skye-angelic #skye-glow { opacity: 0 !important; }            /* the cover-tinted glow muddies ivory */
+body.skye-angelic .encore-text-headline-large:not(_):not(_),
+body.skye-angelic .encore-text-headline-medium:not(_):not(_),
+body.skye-angelic .main-entityHeader-title:not(_):not(_),
+body.skye-angelic :is([data-testid="entityTitle"] h1, .Root__main-view section h2) {
+  text-shadow: 0 0 20px rgba(250, 236, 205, .55);
+}
+/* light mode: icons and default greys from Spotify need a darker ink */
+body.skye-angelic :is(.Root__globalNav, .Root__nav-bar, .Root__now-playing-bar, .Root__right-sidebar) svg:not([data-testid="play-button"] svg) {
+  color: rgba(46, 38, 52, .72);
+}
+body.skye-angelic .os-scrollbar-handle { background: rgba(156, 122, 54, .35) !important; }
+/* lyrics on ivory: ink with a gold halo on the active line */
+body.skye-angelic [data-testid="lyrics-line"][class*="active" i] { text-shadow: 0 0 22px rgba(214, 178, 104, .55); }
+
+/* ---------- Mode toggle: the crossfade veil and the top-bar button ---------- */
+#skye-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .32s var(--skye-ease);
+}
+#skye-fade.on { opacity: 1; }
+.skye-ico {
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: var(--skye-ico) center / contain no-repeat;
+  mask: var(--skye-ico) center / contain no-repeat;
+  transition: transform .5s var(--skye-ease);
+}
+.skye-ico-moon { --skye-ico: url("icon-gothic.png"); }
+.skye-ico-halo { --skye-ico: url("icon-angelic.png"); }
+.skye-toggle:hover .skye-ico { transform: rotate(-12deg) scale(1.1); }
+.skye-toggle svg { transition: transform .5s var(--skye-ease); }
+.skye-toggle:hover svg { transform: rotate(-18deg) scale(1.08); }
+body.skye-angelic .skye-toggle { color: #9c7a36 !important; }
+
+
+
+/* Spotify draws `outline: var(--panel-gap) solid black` around the full lyrics view: that is the thick frame */
+.Root__cinema-view {
+  outline: none !important;
+  --cinema-container-radius: var(--skye-r) !important;
+  border-radius: var(--skye-r) !important;
+}
+/* lyric lines: no hover underline, a soft fade instead */
+[data-skye-lyrics]:not(#_) div:hover,
+[data-skye-lyrics]:not(#_) span:hover,
+[data-skye-lyrics]:not(#_) a:hover {
+  text-decoration: none !important;
+}
+/* ---------- Lyrics Plus (bundled Spicetify app): synced lyrics from LRCLIB / Netease / Musixmatch ---------- */
+.lyrics-lyricsContainer-LyricsContainer {
+  --lyrics-color-active: var(--skye-strong) !important;
+  --lyrics-color-inactive: rgba(var(--skye-fg-rgb), .34) !important;
+  --lyrics-color-background: transparent !important;
+  --lyrics-highlight-background: rgba(var(--skye-accent-rgb), .14) !important;
+  background: rgba(var(--skye-bg-rgb), .62) !important;
+  border: 1px solid var(--skye-line);
+  border-radius: var(--skye-r);
+  font-family: var(--skye-serif) !important;
+}
+/* its blurred album-art backdrop and noise layer would hide the theme's backdrop */
+.lyrics-lyricsContainer-LyricsBackground { display: none !important; }
+.lyrics-lyricsContainer-LyricsContainer, .lyrics-lyricsContainer-LyricsContainer * { --lyrics-background-noise: none !important; }
+.lyrics-lyricsContainer-LyricsLine {
+  font-family: var(--skye-serif) !important;
+  font-weight: 600 !important;
+  /* transform = the scroll; lines further from the active one start slightly later */
+  transition: transform .65s var(--skye-glide) calc(var(--blur-index, 0) * 22ms), color .4s var(--skye-ease), opacity .4s var(--skye-ease), text-shadow .6s var(--skye-ease), background-color .3s var(--skye-ease) !important;
+}
+.lyrics-lyricsContainer-LyricsLine-active {
+  text-shadow: 0 0 22px rgba(var(--skye-accent-rgb), .40), 0 2px 12px rgba(var(--skye-shadow-rgb), calc(.6 * var(--skye-shadow-a)));
+}
+body.skye-angelic .lyrics-lyricsContainer-LyricsLine-active { text-shadow: 0 0 22px rgba(214, 178, 104, .55); }
+.lyrics-lyricsContainer-Provider { font-family: var(--skye-ui) !important; color: var(--skye-t3) !important; }
+.lyrics-lyricsContainer-LyricsUnavailableMessage { font-family: var(--skye-serif) !important; color: var(--skye-t2) !important; }
+/* Spotify-style placement: left column, generous left gutter, sung lines dimmed, no blur */
+.lyrics-lyricsContainer-LyricsLine, .lyrics-versionSelector { margin-left: clamp(32px, 6vw, 88px) !important; margin-right: clamp(32px, 8vw, 140px) !important; }
+.lyrics-lyricsContainer-LyricsLine { font-weight: 700 !important; letter-spacing: .005em; }
+.lyrics-lyricsContainer-SyncedLyrics .lyrics-lyricsContainer-LyricsLine.lyrics-lyricsContainer-LyricsLine-past,
+.lyrics-lyricsContainer-UnsyncedLyricsPage .lyrics-lyricsContainer-LyricsLine.lyrics-lyricsContainer-LyricsLine-past {
+  color: rgba(var(--skye-fg-rgb), .58) !important;
+}
+.lyrics-lyricsContainer-SyncedLyrics .lyrics-lyricsContainer-LyricsLine:hover { color: rgba(var(--skye-fg-rgb), .8) !important; cursor: pointer; }
+.lyrics-lyricsContainer-Provider { text-align: left; padding-left: clamp(32px, 6vw, 88px) !important; }
+
+/* "(• _ • )" no-lyrics screen -> a real message pointing at the sync maker */
+.lyrics-lyricsContainer-LyricsUnavailableMessage:not(:has(svg)) { font-size: 0 !important; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.lyrics-lyricsContainer-LyricsUnavailableMessage:not(:has(svg))::before {
+  content: "No lyrics found for this song"; font: 600 34px/1.2 var(--skye-serif); color: var(--skye-t1); font-variant: small-caps; letter-spacing: .03em;
+}
+.lyrics-lyricsContainer-LyricsUnavailableMessage:not(:has(svg))::after {
+  content: "Try another tab above, or sync them yourself with the quill in the top bar"; font: 14px/1.5 var(--skye-ui); color: var(--skye-t3);
+}
+
+/* its option buttons and tab bar: glass pills */
+.lyrics-config-button, .lyrics-tabBar-headerItemLink {
+  background: rgba(var(--skye-fg-rgb), .07) !important;
+  border: 1px solid var(--skye-line) !important;
+  border-radius: 999px !important;
+  color: var(--skye-t1) !important;
+}
+.lyrics-tabBar-active .lyrics-tabBar-headerItemLink { border-color: rgba(var(--skye-accent-rgb), .8) !important; }
+
+
+/* ---------- Tap-to-sync lyrics maker (skye-sync.js) ---------- */
+#skye-sync {
+  position: fixed; z-index: 9999; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(640px, 92vw); max-height: 86vh; display: flex; flex-direction: column;
+  background: var(--skye-solid); border: 1px solid var(--skye-line); border-radius: var(--skye-r);
+  box-shadow: 0 24px 70px rgba(var(--skye-shadow-rgb), calc(.7 * var(--skye-shadow-a)));
+  color: var(--skye-t1); font-family: var(--skye-ui);
+}
+.skye-sync-head { display: flex; align-items: baseline; gap: 12px; padding: 18px 20px 12px; border-bottom: 1px solid var(--skye-line); }
+.skye-sync-title { font-family: var(--skye-serif); font-size: 24px; font-weight: 600; font-variant: small-caps; letter-spacing: .04em; color: var(--skye-strong); }
+.skye-sync-track { flex: 1; min-width: 0; color: var(--skye-t3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skye-sync-x { background: none; border: 0; color: var(--skye-t2); font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 6px; transition: color .2s, background .2s; }
+.skye-sync-x:hover { color: var(--skye-strong); background: rgba(var(--skye-fg-rgb), .08); }
+.skye-sync-body { padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.skye-sync-hint { margin: 0; color: var(--skye-t2); font-size: 13px; line-height: 1.5; }
+.skye-sync-text {
+  min-height: 260px; resize: vertical; padding: 12px 14px; border-radius: 10px;
+  background: rgba(var(--skye-bg-rgb), .45); border: 1px solid var(--skye-line); color: var(--skye-t1);
+  font: 15px/1.6 var(--skye-serif); outline: none; transition: border-color .2s;
+}
+.skye-sync-text:focus { border-color: rgba(var(--skye-accent-rgb), .8); }
+.skye-sync-row { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.skye-sync-count { margin-right: auto; color: var(--skye-t3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.skye-sync-btn {
+  padding: 8px 18px; border-radius: 999px; cursor: pointer; font: 600 13px var(--skye-ui);
+  background: rgba(var(--skye-fg-rgb), .07); border: 1px solid var(--skye-line); color: var(--skye-t1);
+  transition: background .2s, border-color .2s, transform .15s;
+}
+.skye-sync-btn:hover { background: rgba(var(--skye-fg-rgb), .13); }
+.skye-sync-btn:active { transform: scale(.97); }
+.skye-sync-btn.primary { border-color: rgba(var(--skye-accent-rgb), .85); color: var(--skye-accent-ink); box-shadow: 0 0 16px rgba(var(--skye-accent-rgb), .22); }
+.skye-sync-btn:disabled { opacity: .4; cursor: default; }
+.skye-sync-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 0; text-align: center; font-family: var(--skye-serif); }
+.skye-sync-line { min-height: 1.3em; transition: opacity .2s; }
+.skye-sync-line.prev  { font-size: 17px; color: var(--skye-t3); }
+.skye-sync-line.now   { font-size: 30px; font-weight: 600; color: var(--skye-strong); text-shadow: 0 0 22px rgba(var(--skye-accent-rgb), .40); }
+.skye-sync-line.next  { font-size: 19px; color: var(--skye-t2); }
+.skye-sync-line.next2 { font-size: 16px; color: var(--skye-t3); opacity: .6; }
+.skye-sync-progress { height: 3px; border-radius: 2px; background: rgba(var(--skye-fg-rgb), .10); overflow: hidden; }
+.skye-sync-progress-fill { height: 100%; background: var(--skye-accent); transform-origin: left; transition: transform .2s var(--skye-ease); }
+.skye-sync-review { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow: auto; padding-right: 4px; font-family: var(--skye-serif); font-size: 15px; }
+.skye-sync-review-row { display: flex; gap: 14px; }
+.skye-sync-time { color: var(--skye-accent-ink); font: 12px/1.9 var(--skye-ui); font-variant-numeric: tabular-nums; flex: none; }
+
+
+/* ---------- Main-view top strip: Spotify darkens it (60% black) once a page scrolls ---------- */
+.main-topBar-overlay { background: transparent !important; }
+/* synced lyrics fade out before they reach the Karaoke/Synced/Unsynced tabs and the bottom edge */
+.lyrics-lyricsContainer-SyncedLyricsPage {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 120px, #000 calc(100% - 48px), transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0, #000 120px, #000 calc(100% - 48px), transparent 100%);
+}
+
+
+/* ---------- Glow on the line being sung (Lyrics Plus + Spotify's own lyrics) ---------- */
+/* Gothic: cold moonlight; Angelic: warm gold. Fades in/out with the line (text-shadow transition, active line only). */
+:root, body { --skye-glow-near: rgba(232, 238, 255, .60); --skye-glow-far: rgba(var(--skye-accent-rgb), .45); }
+body.skye-angelic { --skye-glow-near: rgba(255, 236, 190, .85); --skye-glow-far: rgba(196, 150, 62, .55); }
+.lyrics-lyricsContainer-LyricsLine-active,
+:is(#lyrics-cinema, .Root__cinema-view, [data-testid="lyrics-container"], [data-testid="lyrics-npv-section"]) [data-testid="lyrics-line"][class*="active" i] {
+  text-shadow: 0 0 6px var(--skye-glow-near), 0 0 18px var(--skye-glow-far), 0 0 42px var(--skye-glow-far) !important;
+}
+/* karaoke: words are gradient-filled, so glow only the sung letters with drop-shadow, not text-shadow */
+.lyrics-lyricsContainer-LyricsLine-active .lyrics-lyricsContainer-Karaoke-Word { text-shadow: none !important; }
+.lyrics-lyricsContainer-LyricsLine-active .lyrics-lyricsContainer-Karaoke-WordActive {
+  filter: drop-shadow(0 0 5px var(--skye-glow-near)) drop-shadow(0 0 14px var(--skye-glow-far));
+  transition: filter .25s var(--skye-ease);
+}
+
+
+/* ---------- Lyrics loop (Lyrics Plus, SkyeLoop.js) ---------- */
+.lyrics-lyricsContainer-LyricsLine.skye-loop-in {
+  background: linear-gradient(90deg, rgba(var(--skye-accent-rgb), .18), rgba(var(--skye-accent-rgb), .05) 60%, transparent 85%);
+  border-radius: 10px;
+  box-shadow: inset 3px 0 0 rgba(var(--skye-accent-rgb), .85);
+}
+.lyrics-lyricsContainer-LyricsLine.skye-loop-picked {
+  outline: 1px dashed rgba(var(--skye-accent-rgb), .9);
+  outline-offset: 6px;
+  border-radius: 10px;
+}
+.skye-loop-button { display: inline-flex; align-items: center; justify-content: center; }
+.skye-loop-button.skye-loop-on, .skye-loop-button.skye-loop-picking {
+  color: var(--skye-accent-ink) !important;
+  border-color: rgba(var(--skye-accent-rgb), .9) !important;
+  box-shadow: 0 0 14px rgba(var(--skye-accent-rgb), .35);
+}
+.skye-loop-button.skye-loop-picking { animation: skye-loop-pulse 1.4s ease-in-out infinite; }
+@keyframes skye-loop-pulse { 50% { opacity: .55; } }
+
+/* ---------- PREMIUM LAYER: shared tokens ---------- */
+:root, body {
+  --lux-r-panel: 24px;  --lux-r-card: 18px;  --lux-r-art: 12px;  --lux-r-row: 14px;
+  --lux-panel: linear-gradient(180deg, rgba(var(--skye-bg-rgb), .34), rgba(var(--skye-bg-rgb), .24));
+  --lux-raised: linear-gradient(180deg, rgba(var(--skye-fg-rgb), .085), rgba(var(--skye-fg-rgb), .03));
+  --lux-raised-hover: linear-gradient(180deg, rgba(var(--skye-fg-rgb), .13), rgba(var(--skye-fg-rgb), .05));
+  /* liquid rim: light enters top left, leaves bottom right, with a faint inner bloom */
+  --lux-edge: inset 1px 1px 0 rgba(var(--skye-fg-rgb), .30), inset -1px -1px 0 rgba(var(--skye-fg-rgb), .13), inset 0 0 14px rgba(var(--skye-fg-rgb), .05);
+  --lux-shadow-1: 0 2px 8px rgba(var(--skye-shadow-rgb), calc(.35 * var(--skye-shadow-a)));
+  --lux-shadow-2: 0 14px 40px -8px rgba(var(--skye-shadow-rgb), calc(.65 * var(--skye-shadow-a)));
+  --lux-shadow-3: 0 30px 80px -16px rgba(var(--skye-shadow-rgb), calc(.8 * var(--skye-shadow-a)));
+  --lux-hair: linear-gradient(90deg, transparent, rgba(var(--skye-accent-rgb), .55), transparent);
+}
+body.skye-angelic {
+  --lux-edge: inset 1px 1px 0 rgba(255, 253, 247, .85), inset -1px -1px 0 rgba(156, 122, 54, .30), inset 0 0 14px rgba(255, 252, 244, .30);
+}
+
+/* ==========================================================================
+   01 PLAYER: a floating hi-fi dock
+   Spotify already insets the bar by --panel-gap (padding on .Root__now-playing-bar), so the dock is
+   painted on the inner <aside>. No size changes: the grid row (72px, or 54px compact) stays as Spotify expects.
+   ========================================================================== */
+
+/* ---------- Dock surface ---------- */
+.Root__now-playing-bar {
+  background: transparent !important;
+  border-top: 0 !important;
+}
+.Root__now-playing-bar .main-nowPlayingBar-container {
+  background:
+    var(--lux-hair) 50% 0 / 42% 1px no-repeat,      /* the one lit edge */
+    var(--lux-raised),
+    var(--lux-panel) !important;
+  border-radius: var(--lux-r-panel);
+  box-shadow: var(--lux-edge), var(--lux-shadow-2);
+}
+/* 8px at the left comes from Spotify, so the cover sits evenly in the corner; match it at the right */
+.main-nowPlayingBar-nowPlayingBar { padding-inline-end: 8px; }
+
+/* Compact player (Spotify's newer layout): it tints itself from the cover inline, so hand it the theme's glass and ink.
+   Its progress line sits on the top edge and is inset by the shared radius. */
+.Root__now-playing-bar [data-testid="desktop-next-now-playing-bar"] {
+  --background-base: transparent !important;
+  --background-tinted-base: rgba(var(--skye-fg-rgb), .16) !important;
+  --text-base: var(--skye-t1) !important;
+  --text-subdued: var(--skye-t2) !important;
+  --text-bright-accent: var(--skye-accent-ink) !important;
+  --npb-shared-background: transparent !important;
+  --npb-shared-border-radius: var(--lux-r-panel);
+  background-color: transparent !important;
+}
+.main-nowPlayingBar-container:has([data-testid="desktop-next-now-playing-bar"]) { background-size: 0 0, auto, auto !important; }
+
+/* ---------- Left: cover, title, artist ---------- */
+.Root__now-playing-bar .main-coverSlotCollapsed-container {
+  border-radius: var(--lux-r-art);
+  box-shadow: var(--lux-shadow-1), 0 6px 16px -4px rgba(var(--skye-shadow-rgb), calc(.6 * var(--skye-shadow-a)));
+}
+.Root__now-playing-bar .main-coverSlotCollapsed-container img { border-radius: var(--lux-r-art) !important; }
+
+/* title: the name face. Covers linked and unlinked titles, and ads */
+.Root__now-playing-bar :is(.main-nowPlayingWidget-trackInfo, [data-testid="context-item-info-title"]) .encore-text-body-small {
+  font-family: var(--skye-name) !important;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: .01em;
+  color: var(--skye-strong);
+}
+/* artist: quiet UI sans */
+.Root__now-playing-bar .main-nowPlayingWidget-trackInfo .encore-text-marginal {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: .01em;
+}
+.Root__now-playing-bar [data-testid="now-playing-widget-v2-byline"] a { color: var(--skye-t2); }
+.Root__now-playing-bar [data-testid="now-playing-widget-v2-byline"] a:hover { color: var(--skye-strong); }
+
+/* ---------- Transport and utility buttons: ink at rest, full strength under the pointer ---------- */
+.Root__now-playing-bar .player-controls__buttons button:not([data-testid="control-button-playpause"]),
+.Root__now-playing-bar .main-genericButton-button { color: var(--skye-t2); }
+.Root__now-playing-bar button:not([data-testid="control-button-playpause"]):not(:disabled):hover,
+body.skye-angelic .Root__now-playing-bar button:not([data-testid="control-button-playpause"]):not(:disabled):hover svg {
+  color: var(--skye-strong);
+}
+
+/* active: accent ink that stays readable on ivory, plus Spotify's own dot. "mixed" = repeat one */
+.Root__now-playing-bar { --toggle-button-indicator-color: var(--skye-accent-ink); }
+.Root__now-playing-bar button:is([aria-checked="true"], [aria-checked="mixed"], [aria-pressed="true"], [data-active="true"]),
+.Root__now-playing-bar button:is([aria-checked="true"], [aria-checked="mixed"], [aria-pressed="true"], [data-active="true"]) svg {
+  color: var(--skye-accent-ink) !important;
+  fill: var(--skye-accent-ink) !important;
+}
+/* utility panels that are open (queue, lyrics, Now Playing view) sit in a shallow lit well */
+.Root__now-playing-bar .main-genericButton-button[data-active="true"] {
+  background: var(--lux-raised-hover);
+  border-radius: var(--lux-r-row);
+}
+
+/* ---------- Play button: a machined dial. ::after stays free for the existing ring animation ---------- */
+.Root__now-playing-bar [data-testid="control-button-playpause"] {
+  background:
+    radial-gradient(circle at 50% 0, rgba(var(--skye-fg-rgb), .20), transparent 60%),
+    rgba(var(--skye-bg-rgb), .86) !important;
+  border: 1px solid rgba(var(--skye-accent-rgb), .70) !important;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--skye-fg-rgb), .22),
+    0 0 0 4px rgba(var(--skye-fg-rgb), .05),
+    0 0 18px rgba(var(--skye-accent-rgb), .16),
+    var(--lux-shadow-1) !important;
+}
+.Root__now-playing-bar [data-testid="control-button-playpause"]:hover { border-color: var(--skye-accent) !important; }
+/* Encore's inner disc was drawing a second ring; it now only sets the size (38 + 2px border = 40) */
+.Root__now-playing-bar [data-testid="control-button-playpause"] > span {
+  inline-size: 38px;
+  block-size: 38px;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.Root__now-playing-bar [data-testid="control-button-playpause"] svg { filter: none; }
+
+/* ---------- Progress and volume: a 3px line that opens to 5px under the pointer ---------- */
+/* Uses Spotify's own track-scale variables, so nothing moves in the layout. Compact player keeps its native line. */
+.main-nowPlayingBar-nowPlayingBar .progress-bar {
+  --progress-bar-height: 5px;
+  --progress-bar-track-transform: scaleY(.6);
+  --progress-bar-track-transition-duration: .25s;
+  --progress-bar-track-transition-easing: var(--skye-ease);
+}
+.main-nowPlayingBar-nowPlayingBar .x-progressBar-progressBarTrack { transform-origin: center; }
+.main-nowPlayingBar-nowPlayingBar .playback-progressbar-isInteractive .progress-bar:hover,
+.main-nowPlayingBar-nowPlayingBar .playback-progressbar-isInteractive:focus-within .progress-bar { --progress-bar-track-transform: scaleY(1); }
+
+/* handle: a small bead with an accent core. Spotify shows it on hover, focus and drag; it fades in */
+.Root__now-playing-bar .progress-bar__slider {
+  background: radial-gradient(circle, var(--skye-accent) 0 2px, var(--skye-strong) 2.6px) !important;
+  box-shadow: none;
+  transition: opacity .2s var(--skye-ease), scale .3s var(--skye-glide);
+  @starting-style { opacity: 0; scale: .4; }
+}
+
+/* volume stays neutral so the song's progress is the only accent line */
+.Root__now-playing-bar [data-testid="volume-bar"] .x-progressBar-fillColor { background-color: rgba(var(--skye-fg-rgb), .60) !important; }
+.Root__now-playing-bar [data-testid="volume-bar"]:hover .x-progressBar-fillColor { background-color: var(--skye-accent) !important; }
+
+/* times */
+.Root__now-playing-bar [data-testid="playback-position"],
+.Root__now-playing-bar [data-testid="playback-duration"],
+.Root__now-playing-bar [data-testid="npb-playback-time"] {
+  color: var(--skye-t2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: .02em;
+}
+
+/* ==========================================================================
+   PREMIUM LAYER 02: base panels, left library, global top bar
+   ========================================================================== */
+
+/* ---------- Panels: one sheet of smoked glass, lit along the top edge ---------- */
+.Root__nav-bar, .Root__main-view, .Root__right-sidebar:not(.Root__right-sidebar-collapsed) {
+  background: var(--lux-panel) !important;
+  border: 0 !important;
+  border-radius: var(--lux-r-panel) !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-2);
+  overflow: hidden;
+}
+
+/* ---------- Library header: a nameplate, closed by the one accent hairline ---------- */
+.main-yourLibraryX-header {
+  border-bottom: 0;
+  background: var(--lux-hair) center bottom / calc(100% - 32px) 1px no-repeat;
+}
+.main-yourLibraryX-header:not(.main-yourLibraryX-headerIsCollapsed) { padding-bottom: 12px; }
+.main-yourLibraryX-header:not(.main-yourLibraryX-headerIsCollapsed) h1 {
+  font-family: var(--skye-serif) !important;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: .01em;
+  color: var(--skye-t1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* "Create" and its neighbours: raised glass, without the generic button's accent ring and glow */
+.main-yourLibraryX-header :is([data-encore-id="buttonPrimary"], [data-encore-id="buttonSecondary"]) > span,
+.main-yourLibraryX-header [data-encore-id="buttonPrimary"]:not(:has(> span)),
+.main-yourLibraryX-header [data-encore-id="buttonSecondary"]:not(:has(> span)) {
+  background: transparent var(--lux-raised) !important;
+  border-color: transparent !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-1) !important;
+}
+.main-yourLibraryX-header :is([data-encore-id="buttonPrimary"], [data-encore-id="buttonSecondary"]):hover > span,
+.main-yourLibraryX-header [data-encore-id="buttonPrimary"]:not(:has(> span)):hover,
+.main-yourLibraryX-header [data-encore-id="buttonSecondary"]:not(:has(> span)):hover {
+  background-color: rgba(var(--skye-fg-rgb), .07) !important;
+}
+
+/* ---------- Filter chips: the chip is the only surface; its inner spans stay bare ---------- */
+.main-yourLibraryX-filterArea [data-encore-id="chip"] {
+  background: transparent var(--lux-raised) !important;
+  border-color: transparent !important;
+  border-radius: 999px;
+  box-shadow: var(--lux-edge);
+  color: var(--skye-t2) !important;
+}
+.main-yourLibraryX-filterArea [data-encore-id="chip"][role] > span {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+}
+.main-yourLibraryX-filterArea [data-encore-id="chip"]:hover {
+  background-color: rgba(var(--skye-fg-rgb), .07) !important;
+  color: var(--skye-t1) !important;
+}
+.main-yourLibraryX-filterArea [data-encore-id="chip"][aria-checked="true"] {
+  background-color: rgba(var(--skye-fg-rgb), .09) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-accent-rgb), .7), var(--lux-edge);
+  color: var(--skye-strong) !important;
+}
+
+/* ---------- Search and sort row ---------- */
+.main-yourLibraryX-libraryFilter .x-filterBox-filterInput {
+  background: rgba(var(--skye-bg-rgb), .40);
+  box-shadow: var(--lux-edge);
+  color: var(--skye-t1);
+}
+.main-yourLibraryX-libraryFilter .x-filterBox-filterInput::placeholder { color: var(--skye-t2); }
+.main-yourLibraryX-libraryFilter .x-filterBox-filterInput:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--skye-accent-ink);
+}
+.main-yourLibraryX-libraryFilter .x-sortBox-sortDropdown {
+  --sort-box-text-color: var(--skye-t2);
+  border-radius: 999px;
+}
+.main-yourLibraryX-libraryFilter .x-sortBox-sortDropdown:hover {
+  background: rgba(var(--skye-fg-rgb), .07);
+  color: var(--skye-t1);
+}
+
+/* ---------- Library rows (heights untouched) ---------- */
+/* Hover used to be painted on the cell, the button overlay and the row at once; now only on the row. */
+.main-yourLibraryX-listItem > div:hover,
+.main-yourLibraryX-listItem [role="button"]:hover { background: transparent !important; }
+.main-yourLibraryX-listItem [data-encore-id="listRow"] {
+  border-radius: var(--lux-r-row);
+  background: transparent;
+}
+.main-yourLibraryX-listItem [data-encore-id="listRow"]::after { background: none !important; }
+.main-yourLibraryX-listItem [data-encore-id="listRow"]:hover { background: rgba(var(--skye-fg-rgb), .06); }
+
+/* names */
+.main-yourLibraryX-listItem [data-encore-id="listRowTitle"] {
+  font-family: var(--skye-name) !important;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.main-yourLibraryX-listItem [data-encore-id="listRowSubtitle"] {
+  color: var(--skye-t2);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* open or selected: a raised plate */
+.main-yourLibraryX-listItem[aria-selected="true"] [data-encore-id="listRow"] {
+  background: var(--lux-raised);
+  box-shadow: var(--lux-edge);
+}
+.main-yourLibraryX-listItem[aria-selected="true"] [data-encore-id="listRow"]:hover { background: var(--lux-raised-hover); }
+
+/* playing: the name takes the accent, nothing else is added */
+.main-yourLibraryX-listItem [data-encore-id="listRowTitle"].encore-internal-color-text-bright-accent {
+  color: var(--skye-accent-ink) !important;
+  font-weight: 700;
+}
+
+/* ---------- Library collapsed to a rail ---------- */
+.main-yourLibraryX-headerIsCollapsed { background-size: calc(100% - 24px) 1px; }
+
+/* ---------- Top bar: home and app buttons, profile ---------- */
+/* Size, position and app-region are Spotify's: the drag area and window buttons are not touched. */
+.Root__globalNav .main-globalNav-navLink,
+.Root__globalNav .main-userWidget-box {
+  background: transparent var(--lux-raised) !important;
+  border: 0 !important;
+  border-radius: 50%;
+  box-shadow: var(--lux-edge), var(--lux-shadow-1);
+}
+.Root__globalNav .main-globalNav-navLink:hover,
+.Root__globalNav .main-userWidget-box:hover,
+.Root__globalNav .main-userWidget-box[aria-expanded="true"] {
+  background-color: rgba(var(--skye-fg-rgb), .08) !important;
+}
+/* !important: the light-mode icon rule in current-user.css is more specific */
+.Root__globalNav .main-globalNav-navLinkActive svg { color: var(--skye-accent-ink) !important; }
+
+/* ---------- Top bar: search, a slot cut into the glass ---------- */
+.main-globalNav-searchInputContainer .main-topBar-searchBar {
+  background: rgba(var(--skye-bg-rgb), .50) !important;
+  border-color: transparent !important;
+  box-shadow: var(--lux-edge), inset 0 2px 6px rgba(var(--skye-shadow-rgb), calc(.40 * var(--skye-shadow-a)));
+}
+.main-globalNav-searchInputContainer .main-topBar-searchBar::placeholder { color: var(--skye-t2); }
+.main-globalNav-searchInputContainer:hover .main-topBar-searchBar {
+  background: rgba(var(--skye-bg-rgb), .62) !important;
+  box-shadow: var(--lux-edge), inset 0 0 0 1px rgba(var(--skye-fg-rgb), .12);
+}
+.main-globalNav-searchInputContainer .main-topBar-searchBar:focus,
+.main-globalNav-searchInputContainer:hover .main-topBar-searchBar:focus {
+  background: rgba(var(--skye-bg-rgb), .78) !important;
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--skye-accent-ink), 0 0 0 4px rgba(var(--skye-accent-rgb), .16), var(--lux-shadow-2);
+}
+.main-globalNav-browseButtonWrapper { border-inline-start-color: var(--skye-line); }
+
+/* ---------- Top bar: history arrows and the small tools stay quiet until hovered ---------- */
+.Root__globalNav .main-actionButtons-button:not(_),
+.Root__globalNav :is(.main-globalNav-historyButtons button) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 50%;
+}
+.Root__globalNav .main-actionButtons-button:not(_):hover:not(:disabled),
+.Root__globalNav :is(.main-globalNav-historyButtons button):hover:not(:disabled) {
+  background: rgba(var(--skye-fg-rgb), .09) !important;
+}
+
+/* ==========================================================================
+   03 HOME + SEARCH: a curated gallery. Also owns buttons and chips app-wide.
+   Real cards are .main-card-cardContainer (Encore "card"); .main-card-card only
+   exists in Marketplace-style custom apps, so both are styled.
+   ========================================================================== */
+
+/* ---------- Rhythm: more air between shelves ---------- */
+.main-gridContainer-homepageContent { --shelf-gap-vertical: 40px !important; }
+
+/* ---------- Chip strip that fades in behind the chips once Home scrolls ---------- */
+.main-home-filterChipsSection { background: var(--lux-hair) bottom / 100% 1px no-repeat, var(--skye-solid) !important; }
+.main-home-filterChipsSection::after { background: none !important; }  /* Spotify's 60% black sheet */
+
+/* ---------- Chips (home, library, search) ---------- */
+/* Encore nests a pill in a pill: the outer button carries the surface, the inner span is reset. */
+[data-encore-id="chip"][data-encore-id="chip"] {
+  background: var(--lux-raised) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: var(--lux-edge) !important;
+  color: var(--skye-t2) !important;
+}
+[data-encore-id="chip"][data-encore-id="chip"][data-encore-id="chip"][role] > [class*="legacy-chip__inner"] {
+  background: transparent !important;
+  border: 0 !important; box-shadow: none !important; color: inherit !important;
+}
+/* new-release chips bring their own coloured ring; keep the ring, in the theme's metal */
+[data-encore-id="chip"], [data-encore-id="chip"] > * { --home-chip-highlight-gradient: rgba(var(--skye-accent-rgb), .7) !important; }
+[data-encore-id="chip"][data-encore-id="chip"]:hover { background: var(--lux-raised-hover) !important; color: var(--skye-t1) !important; }
+/* solid underlay: sub-chips tuck in behind the selected chip and must not show through */
+[data-encore-id="chip"][data-encore-id="chip"][aria-checked="true"] {
+  background: var(--lux-raised-hover), var(--skye-solid) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-accent-rgb), .85), var(--lux-shadow-1) !important;
+  color: var(--skye-strong) !important;
+}
+
+/* ---------- Buttons: primary = lit glass with a metal rim, secondary = quiet glass ---------- */
+[data-encore-id="buttonPrimary"] > [class*="button-primary__inner"] {
+  background: linear-gradient(180deg, rgba(var(--skye-fg-rgb), .22), rgba(var(--skye-fg-rgb), .08)) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-accent-rgb), .7), inset 0 1px 0 rgba(var(--skye-fg-rgb), .22), var(--lux-shadow-1) !important;
+  color: var(--skye-strong) !important;
+  font-weight: 600;
+}
+[data-encore-id="buttonPrimary"]:hover > [class*="button-primary__inner"] {
+  background: linear-gradient(180deg, rgba(var(--skye-fg-rgb), .30), rgba(var(--skye-fg-rgb), .13)) !important;
+}
+[data-encore-id="buttonSecondary"][data-encore-id="buttonSecondary"] {
+  background: var(--lux-raised) !important;
+  border: 1px solid transparent !important;
+  box-shadow: var(--lux-edge) !important;
+  color: var(--skye-t1) !important;
+  font-weight: 600;
+}
+[data-encore-id="buttonSecondary"][data-encore-id="buttonSecondary"]:hover { background: var(--lux-raised-hover) !important; }
+/* its direct spans are icon wrappers, not pills */
+[data-encore-id="buttonSecondary"][data-encore-id="buttonSecondary"][data-encore-id="buttonSecondary"] > span {
+  background: none !important;
+  border: 0 !important; box-shadow: none !important; color: inherit !important;
+}
+
+/* ---------- Shortcut tiles ---------- */
+.view-homeShortcutsGrid-shortcut {
+  background: var(--lux-raised), rgba(var(--skye-bg-rgb), .42) !important;
+  border-radius: var(--lux-r-art) !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-1);
+}
+.view-homeShortcutsGrid-shortcut:is(:hover, :focus-within, [data-context-menu-open="true"]) { background-color: rgba(var(--skye-fg-rgb), .09) !important; }
+.view-homeShortcutsGrid-imageWrapper { box-shadow: 4px 0 14px -4px rgba(var(--skye-shadow-rgb), calc(.6 * var(--skye-shadow-a))) !important; }
+.view-homeShortcutsGrid-name {
+  font-family: var(--skye-name) !important;
+  font-size: 14.5px !important; font-weight: 600 !important; line-height: 1.15 !important;
+  color: var(--skye-t1) !important;
+}
+.view-homeShortcutsGrid-shortcut:has(.view-homeShortcutsGrid-playingEqualizer) .view-homeShortcutsGrid-name { color: var(--skye-accent-ink) !important; }
+
+/* ---------- Shelf headers ---------- */
+.Root__main-view section:is([data-shelf], [data-shelf-collapsable]) h2,
+.Root__main-view section:is([data-shelf], [data-shelf-collapsable]) h2 a {
+  font-size: 2rem !important;
+  line-height: 1.15 !important;
+  letter-spacing: .025em;
+  color: var(--skye-strong) !important;
+}
+.Root__main-view section:is([data-shelf], [data-shelf-collapsable]) h2::after { opacity: .7; }
+/* "Show all": the only link in the header row outside the title */
+.Root__main-view section[data-shelf] > :first-child > [data-encore-id="listRow"] a:not(h2 a),
+.Root__main-view section[data-shelf] > :first-child > [data-encore-id="listRow"] a:not(h2 a) * {
+  font-family: var(--skye-ui) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  font-variant: normal;
+  letter-spacing: .03em;
+  color: var(--skye-t2) !important;
+  text-decoration: none !important;
+  transition: color .25s var(--skye-ease);
+}
+.Root__main-view section[data-shelf] > :first-child > [data-encore-id="listRow"] a:not(h2 a):hover,
+.Root__main-view section[data-shelf] > :first-child > [data-encore-id="listRow"] a:not(h2 a):hover * { color: var(--skye-strong) !important; }
+
+/* ---------- Cards: bare at rest; Encore's own ::after plate becomes the lit glass ---------- */
+.Root__main-view .main-card-cardContainer[data-encore-id="card"][data-encore-id="card"][data-encore-id="card"] {
+  background: transparent !important;
+  border-color: transparent !important;       /* undoes the boxed "shortcut tile" rule that also caught cards */
+  border-radius: var(--lux-r-card) !important;
+}
+.main-card-cardContainer[data-encore-id="card"]::after {
+  background: var(--lux-raised-hover) !important;
+  box-shadow: var(--lux-edge);
+  opacity: 0;
+  transition: opacity .3s var(--skye-ease), inset .35s var(--skye-glide) !important;
+}
+.main-card-cardContainer[data-encore-id="card"]:is(:hover, :focus-within)::after { opacity: 1; }
+.main-card-card { border-radius: var(--lux-r-card) !important; }
+
+/* art: tight shadow (carousel slots clip at 12px), lit rim drawn over the picture */
+:is(.main-card-cardContainer, .main-card-card, [data-testid="top-result-card"]) .main-cardImage-imageWrapper {
+  background-color: rgba(var(--skye-fg-rgb), .06) !important;
+  box-shadow: var(--lux-shadow-1), 0 8px 18px -8px rgba(var(--skye-shadow-rgb), calc(.7 * var(--skye-shadow-a))) !important;
+}
+:is(.main-card-cardContainer, .main-card-card, [data-testid="top-result-card"]) .main-cardImage-imageWrapper:not(.main-cardImage-circular),
+:is(.main-card-cardContainer, .main-card-card, [data-testid="top-result-card"]) .main-cardImage-image:not(.main-cardImage-circular) {
+  border-radius: var(--lux-r-art) !important;
+}
+:is(.main-card-cardContainer, [data-testid="top-result-card"]) .main-cardImage-imageWrapper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--lux-edge);
+  pointer-events: none;
+}
+.main-card-PlayButtonContainer { bottom: 12px; inset-inline-end: 12px; box-shadow: none !important; }
+
+/* label: name, then small quiet metadata */
+.main-card-cardContainer [data-encore-id="cardTitle"], .main-card-card .main-cardHeader-text {
+  font-family: var(--skye-name) !important;
+  font-size: 15px !important; font-weight: 600 !important; line-height: 1.2 !important;
+  color: var(--skye-t1) !important;
+}
+.main-card-cardContainer [data-encore-id="cardSubtitle"], .main-card-card .main-cardSubHeader-root {
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  color: var(--skye-t2) !important;
+}
+
+/* ---------- "Getting started" shelf: same glass as the rest, never hidden ---------- */
+/* skye.js labels its cards (their colours arrive as inline custom properties). */
+section[data-shelf-collapsable] [data-skye-tip] {
+  --background-base: transparent !important;
+  --text-subdued: var(--skye-t2) !important;
+  --essential-subdued: var(--skye-t3) !important;
+  background: var(--lux-raised), rgba(var(--skye-bg-rgb), .45) !important;
+  border-radius: var(--lux-r-card) !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-1);
+}
+section[data-shelf-collapsable] [data-skye-tip-art] { background: none !important; }
+section[data-shelf-collapsable] [data-skye-tip-title][data-skye-tip-title] {
+  font-family: var(--skye-name) !important;
+  font-weight: 600 !important;
+  font-stretch: normal !important;
+  color: var(--skye-strong) !important;
+}
+section[data-shelf-collapsable] [data-skye-tip] img { filter: saturate(var(--skye-art)); }
+
+/* ---------- Search: category cards. Flat inline colours become smoked glass ---------- */
+.Root__main-view [role="listitem"] > a > div[data-skye-tile] {
+  background: var(--lux-raised), rgba(var(--skye-bg-rgb), .42) !important;
+  border-radius: var(--lux-r-card) !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-1);
+  transition: background-color .3s var(--skye-ease);
+}
+.Root__main-view [role="listitem"] > a:is(:hover, :focus-visible) > div[data-skye-tile] { background-color: rgba(var(--skye-fg-rgb), .09) !important; }
+.Root__main-view [role="listitem"] > a > div[data-skye-tile] > [title] {
+  font-family: var(--skye-name) !important;
+  font-size: 18px !important; font-weight: 600 !important; line-height: 1.12 !important;
+  color: var(--skye-strong) !important;
+}
+.Root__main-view [role="listitem"] > a > div[data-skye-tile] img {
+  border-radius: 6px;
+  filter: saturate(var(--skye-art));
+  opacity: .82;
+  transition: opacity .3s var(--skye-ease);
+}
+.Root__main-view [role="listitem"] > a:is(:hover, :focus-visible) > div[data-skye-tile] img { opacity: 1; }
+
+/* ---------- Search: top result, the one raised panel on the page ---------- */
+[data-testid="top-result-card"] > * {
+  background: var(--lux-raised), rgba(var(--skye-bg-rgb), .42) !important;
+  border-radius: var(--lux-r-card) !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-2);
+}
+[data-testid="top-result-card"] > :hover,
+[data-testid="top-result-card"] > :focus-within { background-color: rgba(var(--skye-fg-rgb), .07) !important; }
+[data-testid="top-result-card"] a[title] > div {
+  font-family: var(--skye-name) !important;
+  font-size: 30px !important; font-weight: 600 !important; line-height: 1.2 !important;
+  color: var(--skye-strong) !important;
+}
+
+/* ==========================================================================
+   04 PAGES: playlist, album, artist, liked songs, profile. An editorial liner-notes page.
+   Row heights, grid columns, transitions and transforms are left to Spotify / the MOTION section.
+   ========================================================================== */
+
+/* ---------- Entity header: artwork ---------- */
+/* Artist and profile pictures carry -circle and keep their shape. */
+.main-entityHeader-image:not(.main-entityHeader-circle), .main-entityHeader-imageContainerNew,
+.main-editImageButton-image.main-editImageButton-overlay { border-radius: var(--lux-r-art); }
+.main-entityHeader-image.main-entityHeader-circle { border-radius: 50%; }
+.main-entityHeader-image.main-entityHeader-shadow {
+  box-shadow: var(--lux-shadow-1), var(--lux-shadow-3);
+  outline: 1px solid rgba(var(--skye-fg-rgb), .12);   /* an inset edge would be hidden under the picture */
+  outline-offset: -1px;
+}
+
+/* ---------- Entity header: label, title, metadata ---------- */
+.main-entityHeader-headerText {
+  --text-base: var(--skye-t1);
+  --text-subdued: var(--skye-t2);
+}
+.main-entityHeader-pretitle {
+  gap: 12px;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--skye-t2) !important;
+}
+.main-entityHeader-pretitle::before {   /* the header's one accent */
+  content: "";
+  flex: none;
+  width: 24px;
+  height: 1px;
+  background: var(--skye-accent);
+}
+/* Spotify fits the font size to the space in JS, so only the setting of the type changes here. */
+.main-entityHeader-title,
+[data-testid="entityTitle"] h1,
+[data-testid="entityTitle"] span {
+  letter-spacing: -.015em;
+  line-height: 1.15;
+  font-variant-numeric: lining-nums;
+  text-wrap: balance;
+}
+.main-entityHeader-metaData { margin-top: 12px; }
+.main-entityHeader-metaData, .main-entityHeader-metaDataText, .main-entityHeader-metaDataTextSubdued {
+  color: var(--skye-t2);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.main-entityHeader-creatorButton, .main-entityHeader-creatorWrapper a { color: var(--skye-t1); font-weight: 600; }
+
+/* ---------- Artist picture: dissolves into the glass instead of ending in a hard edge ---------- */
+.main-entityHeader-container > :has(> [data-testid="background-image"]) {
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+}
+/* The layer after the picture is Spotify's 60% black scrim: use the page colour so ink stays readable on ivory. */
+[data-testid="background-image"] + div {
+  background: linear-gradient(0deg, rgba(var(--skye-bg-rgb), .94) 0%, rgba(var(--skye-bg-rgb), .72) 45%, rgba(var(--skye-bg-rgb), .06) 85%) !important;
+}
+[data-testid="background-image"] + div::after { background: rgba(var(--skye-bg-rgb), .6) !important; }   /* fades in on scroll */
+
+/* ---------- Action bar ---------- */
+.main-actionBar-ActionBar {
+  --essential-subdued: var(--skye-t2);
+  --sort-box-text-color: var(--skye-t2);
+}
+/* Play seal: a machined disc that sits on the page; depth replaces the wide glow */
+.main-actionBar-ActionBar :is(.main-playButton-PlayButton button, [data-testid="play-button"]) > span {
+  box-shadow:
+    0 0 0 4px rgba(var(--skye-accent-rgb), .10),
+    inset 0 1px 0 rgba(var(--skye-fg-rgb), .30),
+    var(--lux-shadow-2) !important;
+}
+.main-actionBar-ActionBar .x-filterBox-expandButton,
+.main-actionBar-ActionBar .x-sortBox-sortDropdown,
+.main-actionBar-ActionBar .x-filterBox-searchIconContainer { color: var(--skye-t2); }
+.main-actionBar-ActionBar .x-sortBox-sortDropdown { border-radius: 999px; padding-inline: 12px; }
+.main-actionBar-ActionBar .x-filterBox-expandButton:is(:hover, :focus-visible, [aria-expanded="true"]),
+.main-actionBar-ActionBar .x-sortBox-sortDropdown:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--skye-t1);
+  background-color: rgba(var(--skye-fg-rgb), .09);
+}
+.main-actionBar-ActionBar .x-filterBox-filterInputContainer .x-filterBox-filterInput {
+  border-radius: 999px;
+  color: var(--skye-t1);
+  background: var(--lux-raised);
+  box-shadow: var(--lux-edge);
+}
+.main-actionBar-ActionBar .x-filterBox-filterInput::placeholder { color: var(--skye-t2); }
+
+/* ---------- Sticky top bar: solid once the page title moves into it, so rows never show through ---------- */
+.main-topBar-container:has(.main-entityHeader-topbarContentFadeIn) .main-topBar-background {
+  background: var(--skye-solid) !important;
+  border-radius: 0;   /* the main panel already clips its corners */
+}
+.main-topBar-container .main-entityHeader-topbarTitle {
+  font-family: var(--skye-serif) !important;
+  font-size: 24px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.005em;
+  font-variant-numeric: lining-nums;
+}
+.main-topBar-container :is(.main-playButton-PlayButton button, [data-testid="play-button"]) > span {
+  box-shadow: inset 0 1px 0 rgba(var(--skye-fg-rgb), .30), var(--lux-shadow-1) !important;
+}
+
+/* ---------- Track list: column header ---------- */
+.main-trackList-trackListHeaderRow {
+  border-bottom-color: transparent;
+  background: var(--lux-hair) bottom / 100% 1px no-repeat;
+}
+.main-trackList-trackListHeaderRow, .main-trackList-trackListHeaderRow .encore-text {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.main-trackList-trackListHeaderRow .main-trackList-sortable { color: var(--skye-t2); }
+.main-trackList-trackListHeaderRow .main-trackList-sortable:hover { color: var(--skye-t1); }
+/* iPo4a2... = Spotify's "trackListHeaderStuck" (hashed; there is no readable name in this build) */
+.main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h {
+  background: rgba(var(--skye-bg-rgb), .985) !important;
+  border-bottom-color: transparent;
+  box-shadow: 0 14px 24px -18px rgba(var(--skye-shadow-rgb), calc(.9 * var(--skye-shadow-a)));
+}
+
+/* ---------- Track list: rows ---------- */
+.main-trackList-trackListRow { border-radius: var(--lux-r-row); }
+.main-trackList-trackListRow .main-trackList-rowMainContentTitle {
+  font-family: var(--skye-name) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 22px !important;
+  letter-spacing: .002em;
+  font-variant-numeric: lining-nums;
+}
+.main-trackList-trackListRow .main-trackList-rowMainContentSubTitle,
+.main-trackList-trackListRow .main-trackList-rowSectionVariable,
+.main-trackList-trackListRow :is(.main-trackList-rowMainContentSubTitle, .main-trackList-rowSectionVariable) a {
+  color: var(--skye-t2);
+}
+.main-trackList-trackListRow :is(.main-trackList-rowMainContentSubTitle, .main-trackList-rowSectionVariable) a:hover { color: var(--skye-t1); }
+.main-trackList-trackListRow .main-trackList-number,
+.main-trackList-trackListRow .main-trackList-duration {
+  color: var(--skye-t2);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.main-trackList-rowImage { border-radius: 6px; }
+
+/* states, weakest to strongest: hover, playing, selected */
+.main-trackList-trackListRow:is(:hover, [data-skye-hot]) {
+  background: rgba(var(--skye-fg-rgb), .06) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--skye-fg-rgb), .08);
+}
+/* Q_VN_... = Spotify's "active" row, the song now playing (hashed; no readable name in this build) */
+.main-trackList-trackListRow.Q_VN_DjnfmJnnbShT4rU {
+  background: linear-gradient(90deg, rgba(var(--skye-accent-rgb), .18), rgba(var(--skye-accent-rgb), .03) 70%) !important;
+  box-shadow: var(--lux-edge);
+}
+.main-trackList-trackListRow.Q_VN_DjnfmJnnbShT4rU .main-trackList-rowMainContentTitle,
+.main-trackList-trackListRow.Q_VN_DjnfmJnnbShT4rU .main-trackList-rowMarker,
+.main-trackList-trackListRow.Q_VN_DjnfmJnnbShT4rU .main-trackList-number {
+  color: var(--skye-accent-ink) !important;
+}
+/* aria-selected sits on the wrapper around the row, not on the row */
+[aria-selected="true"] > .main-trackList-trackListRow {
+  background: rgba(var(--skye-fg-rgb), .14) !important;
+  box-shadow: inset 0 1px 0 rgba(var(--skye-fg-rgb), .12);
+}
+[aria-selected="true"] > .main-trackList-trackListRow .main-trackList-rowMainContentSubTitle,
+[aria-selected="true"] > .main-trackList-trackListRow .main-trackList-rowSectionVariable,
+[aria-selected="true"] > .main-trackList-trackListRow .main-trackList-number,
+[aria-selected="true"] > .main-trackList-trackListRow .main-trackList-duration,
+[aria-selected="true"] > .main-trackList-trackListRow :is(.main-trackList-rowMainContentSubTitle, .main-trackList-rowSectionVariable) a { color: var(--skye-t1); }
+/* A mouse click also focuses the row; keep Spotify's bright ring for the keyboard only */
+.main-trackList-trackListRow:focus-within:not(:has(:focus-visible)) { border-color: transparent; }
+
+/* ==========================================================================
+   05. Right sidebar content, lyrics chrome, pop-ups, scrollbars, focus
+   ========================================================================== */
+:root, body {
+  --lux-card: var(--lux-raised);
+  --lux-pop: var(--lux-hair) top / 100% 1px no-repeat, var(--skye-solid);   /* solid sheet, one lit hairline */
+}
+body.skye-angelic { --lux-card: linear-gradient(180deg, rgba(255, 252, 244, .46), rgba(255, 252, 244, .22)); }
+
+/* ---------- Now Playing view: one card per section, no box around the whole column ---------- */
+[data-npv-root] {
+  --section-background-base: transparent !important;
+  --section-border-radius: var(--lux-r-card) !important;
+}
+[data-npv-root]::after { box-shadow: none !important; }   /* Spotify's opaque 8px corner frame */
+/* sticky header: becomes a near-solid sheet once the column scrolls under it */
+.main-nowPlayingView-headerContainerV2 { --background-base: rgba(var(--skye-bg-rgb), .92) !important; }
+.main-nowPlayingView-headerText { font-family: var(--skye-name) !important; font-size: 15px !important; font-weight: 600 !important; }
+
+/* undo the nested boxes current-user.css draws, then give the card to the section itself */
+.Root__right-sidebar .main-nowPlayingView-panel,
+.Root__right-sidebar .main-nowPlayingView-queue,
+.Root__right-sidebar .main-nowPlayingView-contextItemInfo ~ div > div:not(.main-nowPlayingView-section) {
+  background: transparent !important;
+  border: 0;
+  border-radius: 0 !important;
+}
+/* #lyrics-cinema only lends its weight: the lyrics preview card is cleared by an id-strength rule */
+.Root__right-sidebar :is(#lyrics-cinema, .main-nowPlayingView-section, [data-npv-root] section:not(section section)) {
+  background: var(--lux-card) !important;
+  border: 0 !important;
+  border-radius: var(--lux-r-card) !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-1);
+}
+
+/* cover, title, artist */
+.main-nowPlayingView-coverArtContainer { border-radius: var(--lux-r-art); box-shadow: var(--lux-shadow-2); }
+.main-nowPlayingView-coverArtContainer img { border-radius: var(--lux-r-art) !important; box-shadow: none; }
+.main-trackInfo-name .encore-text-title-small {
+  font-family: var(--skye-name) !important;
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+.main-nowPlayingView-aboutArtist .encore-text-body-medium-bold { font-family: var(--skye-name) !important; font-size: 16px !important; line-height: 1.2 !important; }
+
+/* section, queue and device headings */
+.Root__right-sidebar h2 {
+  font-family: var(--skye-name) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+/* queue and device rows: colour and corners only, their height belongs to Spotify */
+.Root__right-sidebar [data-encore-id="listRow"] {
+  --encore-list-row-border-radius: var(--lux-r-row);
+  --encore-list-row-hover-bg: var(--skye-glass-hover);
+}
+.main-nowPlayingView-queueItem { border-radius: var(--lux-r-row) !important; }
+
+/* ---------- Lyrics: scrim. Deepest under the text column, clearer to the right so the backdrop shows ---------- */
+.lyrics-lyricsContainer-LyricsContainer,
+#lyrics-cinema:not(:is(#lyrics-cinema, .Root__cinema-view) *),
+.Root__cinema-view:not(#_):not(:is(#lyrics-cinema, .Root__cinema-view) *) {
+  background: linear-gradient(90deg, rgba(var(--skye-bg-rgb), .68), rgba(var(--skye-bg-rgb), .60) 55%, rgba(var(--skye-bg-rgb), .48)) !important;
+  border-color: transparent;
+  border-radius: var(--lux-r-panel) !important;
+  box-shadow: var(--lux-edge);
+}
+.Root__cinema-view { --cinema-container-radius: var(--lux-r-panel) !important; }
+
+/* ---------- Lyrics Plus: tabs. Quiet words; only the open one is a raised pill ---------- */
+.lyrics-tabBar-headerItemLink {
+  margin: 0 4px;
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--skye-t2) !important;
+  font-size: 13px;
+}
+.lyrics-tabBar-headerItemLink:hover { background: var(--skye-glass-hover) !important; color: var(--skye-t1) !important; }
+.lyrics-tabBar-headerItemLink.lyrics-tabBar-active, li.lyrics-tabBar-active {
+  background: var(--lux-raised-hover) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-1);
+  color: var(--skye-accent-ink) !important;
+}
+.lyrics-tabBar-headerItem .optionsMenu-dropBox { color: var(--skye-t1); font-size: 13px; }
+
+/* round option buttons; border stays (transparent) because the loop button lights it */
+.lyrics-config-button {
+  background: linear-gradient(180deg, rgba(var(--skye-fg-rgb), .10), rgba(var(--skye-fg-rgb), .03)), rgba(var(--skye-bg-rgb), .78) !important;
+  border-color: transparent !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-1);
+  color: var(--skye-t2) !important;
+}
+.lyrics-config-button:hover { color: var(--skye-strong) !important; }
+.lyrics-lyricsContainer-Provider { color: var(--skye-t2) !important; font-size: 12px; letter-spacing: .02em; }
+.lyrics-lyricsContainer-LyricsUnavailableMessage:not(:has(svg))::after { color: var(--skye-t2); }
+
+/* version picker, Genius note, search: were near-invisible text on a pure white box */
+.lyrics-versionSelector, .lyrics-Genius-noteTextContainer, .lyrics-Searchbar {
+  background: var(--skye-solid) !important;
+  border-radius: var(--lux-r-row);
+  box-shadow: var(--lux-edge), var(--lux-shadow-2);
+  color: var(--skye-t1);
+}
+.lyrics-versionSelector select { background: transparent; color: var(--skye-t1); font-size: 14px; }
+.lyrics-versionSelector svg { fill: var(--skye-t2); }
+.lyrics-Searchbar input { background: transparent; color: var(--skye-t1) !important; }
+.lyrics-versionSelector option, #lyrics-plus-config-container option { background-color: var(--spice-card); color: var(--spice-text); }
+
+/* Lyrics Plus settings and its small option menus */
+:is(.lyrics-tooltip-wrapper, #lyrics-plus-config-container) button.switch { background: rgba(var(--skye-fg-rgb), .10); }
+:is(.lyrics-tooltip-wrapper, #lyrics-plus-config-container) .col.action .btn { border-color: var(--skye-line-hi); }
+:is(.lyrics-tooltip-wrapper, #lyrics-plus-config-container) .adjust-value { font-variant-numeric: tabular-nums; }
+:is(.lyrics-tooltip-wrapper, #lyrics-plus-config-container) input { border-bottom-color: var(--skye-line-hi); }
+
+/* ---------- Context menus, the profile menu, popovers, device pop-up ---------- */
+[data-encore-id="popover"], [data-encore-id="tooltip"], [data-encore-id="snackbar"] {
+  --background-elevated-base: var(--skye-solid) !important;
+  --text-base: var(--skye-t1) !important;
+  --text-subdued: var(--skye-t2) !important;
+}
+.main-contextMenu-menu, #context-menu ul, [data-testid="context-menu"] ul,
+[data-encore-id="popover"], .tippy-box[data-theme~="device-picker"] {
+  background: var(--skye-solid) !important;
+  border: 0 !important;
+  border-radius: var(--lux-r-card) !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-2) !important;
+}
+.main-contextMenu-menuItemButton { border-radius: var(--lux-r-row); font-size: 13px; }
+/* the checked item used the bright accent, unreadable on ivory */
+.main-contextMenu-menuItemButton[role="menuitemradio"][aria-checked="true"] { color: var(--skye-accent-ink); }
+
+/* ---------- Tooltips: Spotify's box is .main-contextMenu-tippy ---------- */
+.main-contextMenu-tippy, [data-encore-id="tooltip"] {
+  --generic-tooltip-background-color: var(--skye-solid);
+  background-color: var(--skye-solid) !important;
+  color: var(--skye-t1) !important;
+  border-radius: 8px;
+  box-shadow: var(--lux-edge), var(--lux-shadow-1);
+  font-size: 12px;
+}
+.main-contextMenu-tippy { padding: 6px 10px; }
+
+/* ---------- Dialogs ---------- */
+[data-testid="dialog-root"] [role="dialog"], .GenericModal, [data-encore-id="dialogConfirmation"] {
+  background: var(--lux-pop) !important;
+  border: 0;
+  border-radius: var(--lux-r-panel) !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-3);
+}
+:is([data-testid="dialog-root"], .GenericModal, [data-encore-id="dialogConfirmation"]) h1,
+:is([data-testid="dialog-root"], .GenericModal, [data-encore-id="dialogConfirmation"]) h2 {
+  font-family: var(--skye-serif) !important;
+  font-weight: 600 !important;
+}
+/* the sheet above is the surface; Spotify's inner boxes would cover its lit edge */
+.main-playlistEditDetailsModal-container,
+.main-trackCreditsModal-container { background: transparent; box-shadow: none; }
+.GenericModal__overlay, [data-encore-id="backdrop"] { background-color: rgba(var(--skye-shadow-rgb), .62); }
+
+/* ---------- Snackbars ---------- */
+[class$="-snackbar"], [class*="-snackbar "], .notistack-MuiContent {
+  background: var(--lux-pop) !important;
+  color: var(--skye-t1) !important;
+  border: 0 !important;
+  border-radius: var(--lux-r-card) !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-2) !important;
+  font-family: var(--skye-ui);
+}
+.notistack-MuiContent-error { box-shadow: inset 3px 0 0 var(--spice-notification-error), var(--lux-edge), var(--lux-shadow-2) !important; }
+
+/* ---------- Sync maker panel ---------- */
+#skye-sync {
+  background: var(--lux-pop);
+  border: 0;
+  border-radius: var(--lux-r-panel);
+  box-shadow: var(--lux-edge), var(--lux-shadow-3);
+}
+.skye-sync-head { padding: 20px 24px 12px; border-bottom-color: transparent; }
+.skye-sync-title { font-size: 28px; }
+.skye-sync-body { padding: 8px 24px 24px; gap: 16px; }
+.skye-sync-track, .skye-sync-count, .skye-sync-line:is(.prev, .next2) { color: var(--skye-t2); }
+.skye-sync-line.next2 { opacity: 1; }
+.skye-sync-text, .skye-sync-stage { background: rgba(var(--skye-fg-rgb), .04); border-radius: var(--lux-r-card); }
+.skye-sync-stage { padding: 32px 24px; }
+.skye-sync-btn { background: var(--lux-raised); border-color: transparent; box-shadow: var(--lux-edge); }
+.skye-sync-btn:hover { background: var(--lux-raised-hover); }
+.skye-sync-btn.primary { box-shadow: var(--lux-edge), var(--lux-shadow-1); }
+
+/* ---------- Scrollbars ---------- */
+.os-scrollbar-handle:active { background: rgba(var(--skye-accent-rgb), .75) !important; }
+body.skye-angelic .os-scrollbar-handle:is(:hover, :active) { background: rgba(156, 122, 54, .65) !important; }
+::-webkit-scrollbar-thumb:hover { background: rgba(var(--skye-fg-rgb), .38); }
+
+/* ---------- Focus rings: ink-strength accent, readable on ivory too ---------- */
+:focus-visible { outline-color: var(--skye-accent-ink) !important; }
+a:not(._):focus-visible,
+button:not(._):focus-visible,
+select:not(._):focus-visible,
+[role="button"]:focus-visible,
+[role="checkbox"]:focus-visible,
+[role="tab"]:focus-visible {
+  outline: 2px solid var(--skye-accent-ink) !important;
+  outline-offset: 2px;
+}
+.main-contextMenu-menuItemButton:focus-visible { outline-offset: -2px; }   /* the menu clips anything outside */
+
+
+/* ---------- Angelic: tinting ivory with dark ink turns grey, so these two use pearl and gold ---------- */
+body.skye-angelic [data-encore-id="buttonPrimary"] > [class*="button-primary__inner"] { background: linear-gradient(180deg, rgba(255, 252, 244, .85), rgba(226, 200, 142, .55)) !important; }
+body.skye-angelic [data-encore-id="buttonPrimary"]:hover > [class*="button-primary__inner"] { background: linear-gradient(180deg, #fffcf4, rgba(226, 200, 142, .75)) !important; }
+body.skye-angelic .Root__now-playing-bar [data-testid="control-button-playpause"] > span { background: none !important; }
+body.skye-angelic [aria-selected="true"] > .main-trackList-trackListRow { background: rgba(176, 141, 72, .24) !important; }
+
+/* ==========================================================================
+   06 LAYOUT: sizes and placement
+   Everything on a page starts at the same 24px line. Play 48, icon buttons 40 with a 20 icon, pills 32.
+   No data-testid on play buttons here: Spicetify strips it from Spotify's main bundle.
+   ========================================================================== */
+
+/* ---------- Top bar: one height for the row ---------- */
+.Root__globalNav .main-topBar-searchBar { border-radius: 16px !important; }
+.Root__globalNav .main-globalNav-navLink { border-radius: 16px !important; }
+.Root__globalNav .main-actionButtons-button { inline-size: 38px !important; block-size: 38px !important; border-radius: 13px !important; }
+
+/* ---------- Page header: one glass box, cover and words centred on each other ---------- */
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) {
+  height: auto !important; min-height: 0 !important; max-height: none !important; flex-shrink: 0;
+  margin: 20px var(--content-spacing) 0 !important;
+  padding: 18px !important;
+  width: auto !important;
+  align-items: center;
+  border-radius: var(--lux-r-panel);
+}
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-contentWrapper { padding: 0 !important; align-items: center; }
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-imageContainer:not(.main-entityHeader-sixteenByNineImageContainer) {
+  width: 188px !important; height: 188px !important; min-width: 0 !important; margin-inline-end: 24px !important; align-self: center !important;
+}
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-imageContainer .main-entityHeader-image { width: 100% !important; height: 100% !important; }
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-headerText { justify-content: center !important; padding-block: 0 !important; gap: 6px; }
+/* Spotify sizes the title in JS to fill the row (up to 96px), which is what made this page top-heavy */
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-title:not(_),
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-titleInner:not(_),
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) :is(.main-entityHeader-title h1, [data-testid="entityTitle"] h1) {
+  font-size: clamp(34px, 4.6cqi, 60px) !important;
+  line-height: 1.08 !important;
+}
+.main-entityHeader-metaData { margin-top: 6px; }
+/* Spotify's decoration for "mixed" playlists: a lens flare on the cover and a green ring around play */
+img[src*="lens-flare"], .main-actionBar-ActionBarPlayButtonContainer > [aria-hidden="true"] { display: none !important; }
+
+/* ---------- Action row: a glass strip under the header ---------- */
+.main-actionBar-ActionBar { flex-shrink: 0; --action-bar-padding-top: 12px; --action-bar-padding-bottom: 12px; }
+.main-actionBar-ActionBarRow {
+  --content-spacing: 6px;
+  gap: 6px !important;
+  align-items: center;
+  min-height: 64px;
+  padding: 8px 14px 8px 10px !important;
+  border-radius: var(--lux-r-panel);
+}
+.main-actionBar-ActionBarPlayButtonContainer { margin-inline-end: 10px; }
+.main-actionBar-ActionBarRow .main-playButton-PlayButton button > span {
+  inline-size: 48px !important; block-size: 48px !important; min-inline-size: 0 !important; min-block-size: 0 !important;
+}
+.main-actionBar-ActionBarRow button[class*="button-tertiary--icon-only"] {
+  display: inline-grid; place-items: center;
+  inline-size: 40px !important; block-size: 40px !important; min-block-size: 0 !important; padding: 0 !important;
+  border-radius: 13px;
+}
+.main-actionBar-ActionBarRow button[class*="button-tertiary--icon-only"]:hover { background: rgba(var(--skye-fg-rgb), .08); }
+.main-actionBar-ActionBarRow button:not(.main-playButton-PlayButton button) svg { inline-size: 20px !important; block-size: 20px !important; }
+.main-actionBar-ActionBarRow button:not(.main-playButton-PlayButton button):not([aria-checked="true"]) { color: var(--skye-t2); }
+.main-actionBar-ActionBarRow button:not(.main-playButton-PlayButton button):not([aria-checked="true"]):hover { color: var(--skye-strong); }
+.main-actionBar-ActionBarRow .x-sortBox-sortDropdown,
+.main-actionBar-ActionBarRow :is(.x-sortBox-sortDropdown *) { font-size: 13px !important; }
+.main-actionBar-ActionBarRow .x-sortBox-sortDropdown svg { inline-size: 16px !important; block-size: 16px !important; }
+/* the little video cover: same 40px box as the icons beside it, picture centred */
+.main-actionBar-exploreButton { inline-size: 40px !important; block-size: 48px !important; margin-inline: 2px 8px; flex: none; border-radius: 10px; filter: saturate(var(--skye-art)); }
+.main-actionBar-exploreButton > :not(.main-actionBar-exploreButtonImageWrapper) { display: none !important; }
+.main-actionBar-exploreButtonImageWrapper { inset: 2px 3px !important; inline-size: auto !important; block-size: auto !important; border-radius: 9px !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+.main-actionBar-exploreButtonImageWrapper img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.main-actionBar-exploreButton:hover { filter: none; }
+
+/* ---------- Player: a floating bar, centred, no wider than it needs ---------- */
+.Root__now-playing-bar .main-nowPlayingBar-container { max-width: 1240px; margin-inline: auto; }
+
+/* ---------- Home shelves: one glass tray each, the row of covers stays inside it ---------- */
+.Root__main-view [data-testid="home-page"] section[data-shelf] { position: relative; isolation: isolate; margin-block: 14px 46px; --shelf-carousel-margin-start-mul: 0 !important; --shelf-carousel-margin-end-mul: 0 !important; }
+.Root__main-view [data-testid="home-page"] section[data-shelf]::before {
+  content: ""; position: absolute; inset: -14px -14px -10px; z-index: -1; pointer-events: none;
+  border-radius: var(--lux-r-panel);
+  background: rgba(var(--skye-bg-rgb), .16);
+  box-shadow: var(--lux-edge);
+}
+
+/* ---------- Pill row (Add, Mix, Name & details): tools, so no metal rim ---------- */
+[data-testid="playlist-toolbar"] { margin-block: 0 12px; }
+[data-testid="playlist-toolbar"] [data-encore-id="buttonPrimary"] > [class*="button-primary__inner"],
+body.skye-angelic [data-testid="playlist-toolbar"] [data-encore-id="buttonPrimary"] > [class*="button-primary__inner"] {
+  background: var(--lux-raised) !important;
+  box-shadow: var(--lux-edge) !important;
+  color: var(--skye-t2) !important;
+  font-size: 13px !important; font-weight: 500 !important;
+  min-block-size: 32px !important; padding-block: 0 !important; padding-inline: 14px !important;
+}
+[data-testid="playlist-toolbar"] [data-encore-id="buttonPrimary"]:hover > [class*="button-primary__inner"],
+[data-testid="playlist-toolbar"] [data-encore-id="buttonPrimary"]:is([aria-pressed="true"], [aria-expanded="true"]) > [class*="button-primary__inner"] {
+  background: var(--lux-raised-hover) !important;
+  color: var(--skye-strong) !important;
+}
+[data-testid="playlist-toolbar"] svg { inline-size: 14px !important; block-size: 14px !important; }
+/* icons sit absolutely at the pill's ends: keep the words clear of them */
+[data-testid="playlist-toolbar"][data-testid][data-testid] [data-encore-id="buttonPrimary"] > [class*="button--leading"],
+[data-testid="playlist-toolbar"][data-testid][data-testid] [data-encore-id="buttonPrimary"] > [class*="button--both"] { padding-inline-start: 34px !important; }
+[data-testid="playlist-toolbar"][data-testid][data-testid] [data-encore-id="buttonPrimary"] > [class*="button--trailing"],
+[data-testid="playlist-toolbar"][data-testid][data-testid] [data-encore-id="buttonPrimary"] > [class*="button--both"] { padding-inline-end: 34px !important; }
+[data-testid="playlist-toolbar"][data-testid][data-testid] :is([class*="button--leading"], [class*="button--both"]) [class*="button__icon-wrapper"]:first-of-type { inset-inline-start: 12px !important; }
+[data-testid="playlist-toolbar"][data-testid][data-testid] :is([class*="button--trailing"], [class*="button--both"]) [class*="button__icon-wrapper"]:last-of-type { inset-inline-end: 12px !important; }
+[data-testid="playlist-toolbar"][data-testid][data-testid] [role="presentation"] > div { gap: 10px; }
+/* a switched-on pill (Mix) is painted solid dark by Spotify: make it the lit accent instead */
+[data-testid="playlist-toolbar"][data-testid][data-testid] .encore-inverted-light-set,
+[data-testid="playlist-toolbar"][data-testid][data-testid] [data-encore-id="buttonPrimary"] { background-color: transparent !important; }
+[data-testid="playlist-toolbar"][data-testid][data-testid] [data-encore-id="buttonPrimary"][aria-pressed="true"] > [class*="button-primary__inner"] {
+  background: linear-gradient(180deg, rgba(var(--skye-accent-rgb), .42), rgba(var(--skye-accent-rgb), .22)) !important;
+  color: var(--skye-strong) !important;
+}
+
+/* ---------- Right panel: the video shelf is edge to edge by design, so a card around it clips it ---------- */
+/* (#lyrics-cinema only lends its weight, to beat the section card rule) */
+.Root__right-sidebar #lyrics-cinema.main-nowPlayingView-musicVideo,
+.Root__right-sidebar .main-nowPlayingView-section:not(#_).main-nowPlayingView-musicVideo {
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.main-nowPlayingView-musicVideo .main-nowPlayingView-sectionHeader { margin-block-end: 12px; }
+.main-nowPlayingView-musicVideo img { border-radius: var(--lux-r-art); }
+
+/* ---------- Player: BPM and key on one line, clear of the title ---------- */
+.main-nowPlayingBar-left [data-skye-tags][data-skye-tags][data-skye-tags] {
+  display: flex !important; flex-direction: row !important; align-items: center; gap: 6px;
+}
+.main-nowPlayingBar-left [data-skye-bpm],
+.main-nowPlayingBar-left .Psc6sReKFsPXwnz1kvAR,
+.main-nowPlayingBar-left [data-skye-key] { font-size: 11px !important; font-weight: 500 !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.main-nowPlayingBar-left .main-nowPlayingWidget-trackInfo { margin-inline: 12px 16px; }
+
+/* ==========================================================================
+   07 LIQUID GLASS (look inspired by the Liquify theme; the lens itself is skye.js)
+   skye.js draws the bent picture for every piece on one canvas (#skye-glass) just above the backdrop.
+   Here the pieces get only a tint and a rim, so never give them an opaque background.
+   ========================================================================== */
+.Root__globalNav .main-globalNav-navLink,
+.Root__globalNav .main-topBar-searchBar,
+.Root__globalNav .main-actionButtons-button,
+.Root__now-playing-bar .main-nowPlayingBar-container,
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed),
+.main-actionBar-ActionBarRow,
+.Root__right-sidebar #lyrics-cinema:not(.main-nowPlayingView-musicVideo),
+.Root__right-sidebar .main-nowPlayingView-section:not(#_):not(.main-nowPlayingView-musicVideo) {
+  background: linear-gradient(160deg, rgba(var(--skye-fg-rgb), .09), rgba(var(--skye-fg-rgb), .02) 45%, rgba(var(--skye-fg-rgb), .05)) !important;
+  border: 0 !important;
+  box-shadow: var(--lux-edge), var(--lux-shadow-1) !important;
+}
+#skye-glass { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.Root__globalNav .main-globalNav-navLink:hover,
+.Root__globalNav .main-topBar-searchBar:hover,
+.Root__globalNav .main-actionButtons-button:hover {
+  background: rgba(var(--skye-fg-rgb), .12) !important;
+}
+.Root__globalNav .main-topBar-searchBar:focus { box-shadow: var(--lux-edge), 0 0 0 1px var(--skye-accent) !important; }
+/* menus, dialogs and pop-ups: thicker frosted glass, so their text never fights the page under them */
+.main-contextMenu-menu, #context-menu ul, [data-testid="context-menu"] ul,
+[data-encore-id="popover"], .tippy-box[data-theme~="device-picker"],
+[data-testid="dialog-root"] [role="dialog"], .GenericModal, [data-encore-id="dialogConfirmation"], #skye-sync {
+  background: rgba(var(--skye-bg-rgb), .66) !important;
+  backdrop-filter: blur(26px) saturate(1.3);
+}
+/* profile menu > "Liquid glass" off: same shapes, no bending or blur */
+body.skye-flat:not(#_) *, body.skye-flat:not(#_) *::before { backdrop-filter: none !important; }
+body.skye-flat .main-topBar-background,
+body.skye-flat .iPo4a2lbrsxW9Iedav3h { background: var(--skye-solid) !important; }
+body.skye-flat .main-contextMenu-menu:not(#_):not(_),
+body.skye-flat [data-encore-id="popover"]:not(#_):not(_),
+body.skye-flat .tippy-box[data-theme~="device-picker"]:not(#_):not(_),
+body.skye-flat .GenericModal:not(#_):not(_),
+body.skye-flat [data-encore-id="dialogConfirmation"]:not(#_):not(_),
+body.skye-flat #skye-sync:not(_),
+body.skye-flat :is(#context-menu ul, [data-testid="context-menu"] ul, [data-testid="dialog-root"] [role="dialog"]) {
+  background: var(--skye-solid) !important; backdrop-filter: none;
+}
+
+/* ==========================================================================
+   08 LIQUIFY SHAPES: rounded-square glass buttons, glass tiles, trays and sticky bars
+   ========================================================================== */
+
+.main-playButton-PlayButton.main-playButton-PlayButton button > span { border-radius: 15px !important; transform: none !important; }
+[data-encore-id="chip"][data-encore-id="chip"][data-encore-id="chip"], [data-encore-id="chip"][data-encore-id="chip"][data-encore-id="chip"] > [class*="legacy-chip__inner"] { border-radius: 12px !important; }
+:is([data-encore-id="buttonPrimary"], [data-encore-id="buttonSecondary"]):not(.main-playButton-PlayButton button, [data-testid="control-button-playpause"]) > span,
+[data-encore-id="buttonSecondary"]:not(:has(> span)) { border-radius: 13px !important; }
+.Root__globalNav .main-userWidget-box { border-radius: 16px !important; }
+.main-contextMenu-menuItemButton, [data-encore-id="menuRow"] { border-radius: 12px !important; }
+.main-actionBar-ActionBarRow .x-sortBox-sortDropdown,
+.main-actionBar-ActionBarRow .x-filterBox-expandButton { border-radius: 13px !important; box-shadow: var(--lux-edge); min-block-size: 38px; }
+.main-actionBar-ActionBarRow button[class*="button-tertiary--icon-only"]:hover { box-shadow: var(--lux-edge); }
+
+/* player: bare glyphs on the glass, no disc round the play button */
+.Root__now-playing-bar [data-testid="control-button-playpause"][data-testid="control-button-playpause"] { background: none !important; border-color: transparent !important; box-shadow: none !important; transform: none !important; }
+.Root__now-playing-bar [data-testid="control-button-playpause"]::after { display: none; }
+.Root__now-playing-bar [data-testid="control-button-playpause"] svg { inline-size: 28px !important; block-size: 28px !important; color: var(--skye-strong) !important; fill: var(--skye-strong) !important; }
+.Root__now-playing-bar :is([data-testid="control-button-skip-back"], [data-testid="control-button-skip-forward"]) svg { inline-size: 20px !important; block-size: 20px !important; }
+
+/* cards: a glass frame at rest */
+.main-card-cardContainer[data-encore-id="card"][data-encore-id="card"]::after { opacity: 1; background: none !important; }
+.main-card-cardContainer[data-encore-id="card"][data-encore-id="card"]:is(:hover, :focus-within)::after { background: var(--lux-raised) !important; }
+
+/* more pieces that bend the picture */
+.view-homeShortcutsGrid-shortcut.view-homeShortcutsGrid-shortcut, .Root__globalNav .main-userWidget-box {
+  border-radius: 18px !important; border: 0 !important;
+  background: linear-gradient(160deg, rgba(var(--skye-fg-rgb), .09), rgba(var(--skye-fg-rgb), .02) 45%, rgba(var(--skye-fg-rgb), .05)) !important;
+  box-shadow: var(--lux-edge) !important;
+}
+.view-homeShortcutsGrid-shortcut.view-homeShortcutsGrid-shortcut:hover { background: rgba(var(--skye-fg-rgb), .13) !important; }
+/* sticky bars: songs slide under dense smoked glass */
+.main-topBar-container:has(.main-entityHeader-topbarContentFadeIn) .main-topBar-background,
+.iPo4a2lbrsxW9Iedav3h {
+  background: rgba(var(--skye-bg-rgb), .985) !important;   /* dense, not blurred: a live blur here halved the scroll fps */
+  box-shadow: var(--lux-edge);
+}
+
+/* ==========================================================================
+   09 FIT: text clear of its frame, no black fades, one rounded focus ring
+   ========================================================================== */
+.Root__main-view .main-card-cardContainer[data-encore-id="card"] { padding: 10px 10px 14px !important; box-sizing: border-box; }
+.main-card-cardContainer[data-encore-id="card"]::after { inset: 0 !important; }
+/* the shelves' edge fades use Spotify's dark page colour: there is no page colour behind glass */
+.Root__main-view, .Root__main-view [data-shelf] { --carousel-start-chevron-gradient: transparent !important; --carousel-end-chevron-gradient: transparent !important; }
+/* library: rows fade out before the panel's rounded end instead of being cut */
+.main-yourLibraryX-libraryItemContainer {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent calc(100% - 4px));
+          mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent calc(100% - 4px));
+}
+.main-yourLibraryX-libraryRootlist { padding-block-end: 32px !important; }
+.main-yourLibraryX-listItem,
+.main-yourLibraryX-listItem [role],
+.main-yourLibraryX-listItem a:not(._),
+.main-yourLibraryX-listItem button:not(._),
+.main-yourLibraryX-listItem [data-encore-id="listRow"] { outline: none !important; }
+.main-yourLibraryX-listItem:is(:focus-visible, :has(:focus-visible)) [data-encore-id="listRow"] { box-shadow: inset 0 0 0 1.5px rgba(var(--skye-accent-rgb), .9); }
+/* skye.js slides one piece of glass from song to song: the rows' own hover plates would blink under it */
+body.skye-gl:not(.skye-flat) .main-trackList-trackListRow:is(:hover, [data-skye-hot]):not([aria-selected="true"] > *),
+body.skye-gl:not(.skye-flat) .main-yourLibraryX-listItem:not([aria-selected="true"]) [data-encore-id="listRow"]:is(:hover, [data-skye-hot]) {
+  background: transparent !important; box-shadow: none !important;
+}
+/* library: one even shade from top to bottom, no step or line under the header */
+.Root__nav-bar nav:not(._),
+.Root__nav-bar .main-yourLibraryX-library,
+.Root__nav-bar .main-yourLibraryX-libraryContainer,
+.Root__nav-bar .main-yourLibraryX-header,
+.Root__nav-bar .main-yourLibraryX-headerContent,
+.Root__nav-bar .main-yourLibraryX-filterArea,
+.Root__nav-bar .main-yourLibraryX-libraryFilter,
+.Root__nav-bar .main-yourLibraryX-libraryItemContainer,
+.Root__nav-bar .main-yourLibraryX-libraryRootlist,
+.Root__nav-bar [data-overlayscrollbars-viewport],
+.Root__nav-bar [data-overlayscrollbars-contents],
+.Root__nav-bar [role="grid"] {
+  background: none !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+.Root__nav-bar .main-yourLibraryX-header::before,
+.Root__nav-bar .main-yourLibraryX-libraryItemContainer::before,
+.Root__nav-bar .main-yourLibraryX-header::after,
+.Root__nav-bar .main-yourLibraryX-libraryItemContainer::after { background: none !important; box-shadow: none !important; }
+
+/* the halo is a tall, hair-thin drawing: give it more height and weight */
+.skye-toggle { display: grid !important; place-items: center; }
+.skye-ico-halo { inline-size: 26px; block-size: 30px; filter: drop-shadow(0 0 0 currentColor) drop-shadow(0 0 0 currentColor) drop-shadow(0 0 .4px currentColor); }
+body.skye-angelic .skye-toggle { color: #5c4213 !important; }
+
+/* ==========================================================================
+   10 RATINGS (skye-rate.js)
+   ========================================================================== */
+.skye-stars { display: flex; flex: none; margin-inline-start: 10px; }
+.skye-stars[hidden] { display: none; }
+.main-nowPlayingBar-left { display: flex; align-items: center; }
+.main-nowPlayingBar-left > :not(#skye-stars) { flex: 0 1 auto; min-width: 0; }
+@container now-playing-bar-left-container (max-width: 290px) { #skye-stars { display: none; } }   /* narrow window: the song's name comes first */
+.skye-stars button { background: none; border: 0; padding: 6px 1.5px; cursor: pointer; line-height: 0; transition: scale .28s var(--skye-bounce); }
+.skye-stars svg { fill: transparent !important; stroke: rgba(var(--skye-fg-rgb), .5); stroke-width: 1.1; stroke-linejoin: round; transition: fill .18s ease, stroke .18s ease; }
+.skye-stars button:hover { scale: 1.35; }
+.skye-stars button:active { scale: .85; }
+/* lit up to the rating; while pointing, lit up to the pointer instead */
+.skye-stars:not(.pointing) button.on svg, .skye-stars button.near svg { fill: var(--skye-accent) !important; stroke: var(--skye-accent-ink); }
+[data-skye-stars]::after { content: attr(data-skye-stars); margin-inline-start: 8px; font-size: 11px; font-weight: 700; color: var(--skye-accent-ink); }
+/* stars on the hovered song: end of the title column; the title gives way, and the small badge steps aside */
+.main-trackList-rowSectionStart > .skye-stars { margin-inline: auto 10px !important; animation: skye-fade .16s ease; }
+.main-trackList-rowSectionStart > .skye-stars button { padding: 9px 2px; }
+.main-trackList-rowSectionStart:has(> .skye-stars:not([hidden])) [data-skye-stars]::after { content: none; }
+@container tracklist-row-start (max-width: 230px) { .main-trackList-rowSectionStart > .skye-stars { display: none; } }
+
+/* ---------- Extension hooks (set by skye.js) ---------- */
+[data-skye-hide] { display: none !important; }
+/* .Psc6sReKFsPXwnz1kvAR = Spotify's key pill (colour set inline); a hashed name, so the JS tag is the fallback */
+.Psc6sReKFsPXwnz1kvAR, [data-skye-key], [data-skye-bpm] {
+  background: rgba(var(--skye-accent-rgb), .16) !important;
+  color: var(--skye-t2) !important;
+  border: 1px solid rgba(var(--skye-accent-rgb), .45) !important;
+  border-radius: 6px !important;
+  padding: 0 5px !important;
+  filter: none !important;
+}
+[data-skye-bpm] { background: transparent !important; border-color: transparent !important; }
+
+/* ==========================================================================
+   MOTION. Uses translate / scale / rotate / opacity, so it runs on the GPU and never fights
+   Spotify's own `transform`. Classes come from skye.js:
+   skye-enter (page opened), skye-song (track changed), skye-playing, skye-away (window unfocused), skye-still (off).
+   ========================================================================== */
+@keyframes skye-rise  { from { opacity: 0; translate: 0 22px; } }
+@keyframes skye-fade  { from { opacity: 0; } }
+@keyframes skye-slide { from { opacity: 0; translate: -16px 0; } }
+@keyframes skye-bloom { from { opacity: 0; scale: .9; } }
+@keyframes skye-pop   { 40% { scale: 1.35; } }
+@keyframes skye-draw  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+/* --- a page opens: header, then sections, then cards and rows in a cascade --- */
+/* --i, the order, is set by skye.js */
+body.skye-enter .Root__main-view .main-card-card,
+body.skye-enter .Root__main-view .main-card-cardContainer,
+body.skye-enter .Root__main-view .main-trackList-trackListRow {
+  animation: skye-rise .6s var(--skye-glide) calc(var(--i, 0) * 45ms + 60ms) backwards;
+}
+body.skye-enter .main-entityHeader-image { animation: skye-bloom .7s var(--skye-glide) backwards; }
+body.skye-enter .main-entityHeader-title, body.skye-enter [data-testid="entityTitle"] { animation: skye-rise .7s var(--skye-glide) 80ms backwards; }
+body.skye-enter .main-actionBar-ActionBar { animation: skye-rise .6s var(--skye-glide) 140ms backwards; }
+body.skye-enter .Root__main-view section h2 { animation: skye-slide .6s var(--skye-glide) backwards; }
+body.skye-enter .Root__main-view section h2::after { animation: skye-draw .9s var(--skye-glide) .2s backwards; }
+body.skye-enter .Root__main-view [data-testid="search-category-card"] { animation: skye-bloom .5s var(--skye-glide) backwards; }
+
+/* --- hover and press: the Liquify feel. One spring for everything: 0.28s, overshoots, settles --- */
+:root { --skye-bounce: cubic-bezier(.3, 2.25, .32, 1); }
+[data-encore-id="buttonPrimary"]:not(#_):not(_),
+[data-encore-id="buttonSecondary"]:not(#_):not(_),
+[data-encore-id="buttonTertiary"]:not(#_):not(_),
+[data-encore-id="button"]:not(#_):not(_),
+[data-encore-id="chip"]:not(#_):not(_),
+.main-globalNav-navLink:not(#_):not(_),
+.main-actionButtons-button:not(#_):not(_),
+.main-userWidget-box:not(#_):not(_),
+.main-topBar-button:not(#_):not(_),
+.main-globalNav-historyButtons button:not(#_),
+.main-genericButton-button:not(#_):not(_),
+.x-filterBox-expandButton:not(#_):not(_),
+.x-sortBox-sortDropdown:not(#_):not(_),
+.main-actionBar-exploreButton:not(#_):not(_),
+.main-nowPlayingView-openQueue:not(#_):not(_),
+.lyrics-config-button:not(#_):not(_),
+.lyrics-tabBar-headerItemLink:not(#_):not(_),
+#skye-sync button,
+.player-controls__buttons button:not(#_) {
+  transition: scale .28s var(--skye-bounce), box-shadow .28s ease, background-color .2s ease, border-color .2s ease, color .2s ease, opacity .2s ease, filter .2s ease !important;
+}
+[data-encore-id="buttonPrimary"]:not(#_):not(_):hover:not(:disabled),
+[data-encore-id="buttonSecondary"]:not(#_):not(_):hover:not(:disabled),
+[data-encore-id="buttonTertiary"]:not(#_):not(_):hover:not(:disabled),
+[data-encore-id="button"]:not(#_):not(_):hover:not(:disabled),
+[data-encore-id="chip"]:not(#_):not(_):hover:not(:disabled),
+.main-globalNav-navLink:not(#_):not(_):hover:not(:disabled),
+.main-actionButtons-button:not(#_):not(_):hover:not(:disabled),
+.main-userWidget-box:not(#_):not(_):hover:not(:disabled),
+.main-topBar-button:not(#_):not(_):hover:not(:disabled),
+.main-globalNav-historyButtons button:not(#_):hover:not(:disabled),
+.main-genericButton-button:not(#_):not(_):hover:not(:disabled),
+.x-filterBox-expandButton:not(#_):not(_):hover:not(:disabled),
+.x-sortBox-sortDropdown:not(#_):not(_):hover:not(:disabled),
+.main-actionBar-exploreButton:not(#_):not(_):hover:not(:disabled),
+.main-nowPlayingView-openQueue:not(#_):not(_):hover:not(:disabled),
+.lyrics-config-button:not(#_):not(_):hover:not(:disabled),
+.lyrics-tabBar-headerItemLink:not(#_):not(_):hover:not(:disabled),
+#skye-sync button:hover:not(:disabled),
+.player-controls__buttons button:not(#_):hover:not(:disabled) { scale: 1.07; }
+/* small round icons need more travel to be seen */
+.player-controls__buttons button:hover:not(:disabled),
+.main-genericButton-button:not(_):hover:not(:disabled),
+.main-actionButtons-button:not(_):hover:not(:disabled),
+[class*="button-tertiary--icon-only"]:not(_):hover:not(:disabled) { scale: 1.15; }
+/* wide pieces need less */
+.x-sortBox-sortDropdown:hover,
+.main-nowPlayingView-openQueue:hover { scale: 1.04; }
+.main-globalNav-searchInputContainer { transition: scale .28s var(--skye-bounce); }
+.main-globalNav-searchInputContainer:hover { scale: 1.02; }
+:is([data-testid="control-button-shuffle"], [data-testid="control-button-repeat"]) svg { transition: rotate .6s var(--skye-glide), color .3s var(--skye-ease); }
+[data-testid="control-button-shuffle"]:hover svg { rotate: -12deg; }
+[data-testid="control-button-repeat"]:hover svg { rotate: 180deg; }
+.Root__now-playing-bar [aria-checked="true"] svg { animation: skye-pop .45s var(--skye-ease); }
+
+/* data-skye-hot, not :hover: skye.js sets it on the hovered item once scrolling stops, so nothing grows while rows fly past */
+/* song rows lift into glass */
+.main-trackList-trackListRow { border-radius: 16px !important; transition: scale .28s var(--skye-bounce), box-shadow .28s ease, background-color .2s ease !important; }
+.main-trackList-trackListRow[data-skye-hot] {
+  scale: 1.025; z-index: 1;
+  box-shadow: var(--lux-edge);
+}
+/* library, queue and menu rows */
+:is(.main-yourLibraryX-listItem, .Root__right-sidebar, .main-search-suggestions) [data-encore-id="listRow"], .main-contextMenu-menuItemButton, [data-encore-id="menuRow"] {
+  transition: scale .28s var(--skye-bounce), box-shadow .28s ease, background-color .2s ease !important;
+}
+.main-yourLibraryX-listItem [data-encore-id="listRow"][data-skye-hot], :is(.Root__right-sidebar, .main-search-suggestions) [data-encore-id="listRow"]:hover { scale: 1.03; box-shadow: var(--lux-edge); }
+.main-contextMenu-menuItemButton:is(:hover, :focus-visible, [aria-expanded="true"]),
+[data-encore-id="menuRow"]:is(:hover, :focus-visible, [aria-expanded="true"]) { scale: 1.02; box-shadow: var(--lux-edge); }
+.main-yourLibraryX-listItem { transition: filter .35s var(--skye-ease); }
+
+/* home shortcut tiles and category cards */
+.view-homeShortcutsGrid-shortcut, .Root__main-view [role="listitem"] > a > div[data-skye-tile] { transition: scale .28s cubic-bezier(.4, 3, .32, 1), background-color .2s ease !important; }
+.view-homeShortcutsGrid-shortcut:not(._):not(._):not(_):not(_):hover,
+.Root__main-view [role="listitem"] > a > div[data-skye-tile]:hover { scale: 1.03; }
+
+/* covers: the picture melts and swells, the play button springs up in the middle of it */
+.main-card-card,
+.main-card-cardContainer { transition: scale .28s var(--skye-bounce), background-color .2s ease; }
+.main-card-card:hover, .main-card-cardContainer[data-skye-hot] { scale: 1.02; }   /* carousel slots clip, so keep it small */
+.main-card-cardContainer .main-cardImage-imageWrapper { overflow: hidden; }
+:is(.main-card-card, .main-card-cardContainer) img { transition: filter .22s ease-out, scale .22s ease-out !important; }
+.main-card-cardContainer:is([data-skye-hot], :focus-within) .main-cardImage-imageWrapper:has(+ .main-card-PlayButtonContainer) img { filter: blur(8px) brightness(.82); scale: 1.15; }
+.main-card-cardContainer .main-card-PlayButtonContainer {
+  inset: 0 !important; display: flex; align-items: center; justify-content: center;
+  border-radius: inherit; transform: none !important; pointer-events: none !important;
+}
+.main-card-PlayButtonContainer .main-playButton-PlayButton { pointer-events: auto; transition: scale .28s var(--skye-bounce); }
+.main-card-cardContainer:is([data-skye-hot], :focus-within) .main-playButton-PlayButton { scale: 1.2; }
+.main-card-cardContainer .main-playButton-PlayButton:hover { scale: 1.35; }
+.main-entityHeader-image, .Root__now-playing-bar .main-coverSlotCollapsed-container { transition: scale .28s var(--skye-bounce); }
+.main-entityHeader-image:not(._):hover,
+.Root__now-playing-bar .main-coverSlotCollapsed-container:hover { scale: 1.03; }
+
+/* after the hover rules, so pressing wins */
+[data-encore-id="buttonPrimary"]:not(#_):not(_):active:not(:disabled),
+[data-encore-id="buttonSecondary"]:not(#_):not(_):active:not(:disabled),
+[data-encore-id="buttonTertiary"]:not(#_):not(_):active:not(:disabled),
+[data-encore-id="button"]:not(#_):not(_):active:not(:disabled),
+[data-encore-id="chip"]:not(#_):not(_):active:not(:disabled),
+.main-globalNav-navLink:not(#_):not(_):active:not(:disabled),
+.main-actionButtons-button:not(#_):not(_):active:not(:disabled),
+.main-userWidget-box:not(#_):not(_):active:not(:disabled),
+.main-topBar-button:not(#_):not(_):active:not(:disabled),
+.main-globalNav-historyButtons button:not(#_):active:not(:disabled),
+.main-genericButton-button:not(#_):not(_):active:not(:disabled),
+.x-filterBox-expandButton:not(#_):not(_):active:not(:disabled),
+.x-sortBox-sortDropdown:not(#_):not(_):active:not(:disabled),
+.main-actionBar-exploreButton:not(#_):not(_):active:not(:disabled),
+.main-nowPlayingView-openQueue:not(#_):not(_):active:not(:disabled),
+.lyrics-config-button:not(#_):not(_):active:not(:disabled),
+.lyrics-tabBar-headerItemLink:not(#_):not(_):active:not(:disabled),
+#skye-sync button:active:not(:disabled),
+.player-controls__buttons button:not(#_):active:not(:disabled) { scale: .9 !important; }
+.main-trackList-trackListRow:active,
+.view-homeShortcutsGrid-shortcut:active,
+.main-card-cardContainer:active { scale: .985; }
+
+/* --- the track changes: cover blooms, title and artist slide in --- */
+body.skye-song :is(.Root__now-playing-bar .main-coverSlotCollapsed-container, .main-nowPlayingView-coverArtContainer) img { animation: skye-bloom .7s var(--skye-glide) backwards; }
+body.skye-song .main-nowPlayingWidget-trackInfo,
+body.skye-song .main-trackInfo-name { animation: skye-slide .6s var(--skye-glide) 80ms backwards; }
+body.skye-song .main-trackInfo-artists { animation: skye-slide .6s var(--skye-glide) 160ms backwards; }
+
+/* --- pop-ups, panels, lyrics arriving --- */
+.main-contextMenu-menu, #context-menu ul, [data-testid="context-menu"] ul, [data-encore-id="popover"] { transform-origin: top center; animation: skye-drop .26s cubic-bezier(.34, 1.7, .64, 1); }
+@keyframes skye-drop { from { scale: .86; } }
+/* skye.js leaves a copy behind when a menu closes, so it can fade instead of vanishing */
+.skye-ghost { position: fixed !important; margin: 0 !important; overflow: hidden; pointer-events: none; z-index: 10000; transform-origin: top center; animation: skye-leave .18s cubic-bezier(.8, 0, .2, 1) forwards !important; }
+@keyframes skye-leave { to { opacity: 0; translate: 0 8px; scale: .95; } }
+[role="tooltip"] > div { animation: skye-fade .18s var(--skye-ease); }
+[data-testid="dialog-root"] [role="dialog"], .GenericModal, #skye-sync { animation: skye-pop-in .3s cubic-bezier(.34, 1.7, .64, 1); }
+.notistack-MuiContent, [class$="-snackbar"] { animation: skye-rise .45s var(--skye-spring); }
+@keyframes skye-pop-in { from { opacity: 0; scale: .86; } }
+.main-nowPlayingView-section { animation: skye-rise .6s var(--skye-glide) backwards; }
+.lyrics-lyricsContainer-LyricsContainer, .Root__cinema-view { animation: skye-fade .5s var(--skye-ease); }
+
+/* --- while music plays: the backdrop breathes, a thin ring leaves the play button --- */
+[data-testid="control-button-playpause"] { position: relative; overflow: visible !important; }
+[data-testid="control-button-playpause"]::after {
+  content: "" !important; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none;
+  background: none; border: 1px solid rgba(var(--skye-accent-rgb), .8); opacity: 0;
+}
+body.skye-playing [data-testid="control-button-playpause"]::after { animation: skye-ring 3s var(--skye-ease) infinite; }
+@keyframes skye-ring { from { opacity: .7; scale: 1; } 70%, to { opacity: 0; scale: 1.55; } }
+
+/* --- drifting dust: silver in Gothic, gold in Angelic. One tile, moved by exactly its own height so it loops unseen --- */
+#skye-dust { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+#skye-dust > i {
+  position: absolute; inset: 0 0 -480px 0; color: rgba(222, 230, 250, .75);
+  background:
+    radial-gradient(circle at 12% 18%, currentColor 0 1px, transparent 2px), radial-gradient(circle at 68% 9%, currentColor 0 .8px, transparent 1.8px),
+    radial-gradient(circle at 38% 52%, currentColor 0 1.3px, transparent 2.4px), radial-gradient(circle at 86% 61%, currentColor 0 1px, transparent 2px),
+    radial-gradient(circle at 22% 84%, currentColor 0 .8px, transparent 1.8px), radial-gradient(circle at 57% 91%, currentColor 0 1.1px, transparent 2.2px);
+  background-size: 480px 480px;
+  opacity: .55; will-change: transform;   /* moved by skye.js, in step with the backdrop */
+}
+#skye-dust > i + i { background-size: 320px 480px; opacity: .3; }
+body.skye-angelic #skye-dust > i { color: rgba(255, 240, 196, .95); }
+/* constant motion rests when paused or when another window is in front */
+body.skye-away .Root__now-playing-bar [data-testid="playback-progressbar"] .x-progressBar-fillColor::after,
+body.skye-away [data-testid="control-button-playpause"]::after { animation-play-state: paused; }
+
+/* --- Gothic / Angelic: the new world opens in a circle from the button (skye.js) --- */
+html.skye-flip *, html.skye-flip *::before, html.skye-flip *::after { transition: none !important; }   /* colours are settled before the circle opens */
+html.skye-flip::view-transition-old(root), html.skye-flip::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* ---------- Animations off: profile menu > "Skye animations" ---------- */
+body.skye-still:not(#_):not(#_), body.skye-still:not(#_):not(#_) *, body.skye-still:not(#_):not(#_) *::before, body.skye-still:not(#_):not(#_) *::after { transition: none !important; animation: none !important; }
+body.skye-still #skye-bg { transform: none !important; }
+body.skye-still #skye-dust { display: none; }

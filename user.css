@@ -2293,7 +2293,7 @@ body.skye-lit #skye-now button[data-do="play"]:hover, body:not(.skye-angelic) #s
 /* the words: bigger, and out of the card's way */
 .lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) > :is(.lyrics-lyricsContainer-SyncedLyricsPage, .lyrics-lyricsContainer-UnsyncedLyricsPage, .lyrics-lyricsContainer-LyricsUnavailablePage) { margin-left: calc(var(--now-w) + clamp(24px, 4cqw, 56px)); }
 .lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) .lyrics-lyricsContainer-Provider { padding-left: clamp(24px, 4cqw, 60px) !important; }
-.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) :is(.lyrics-lyricsContainer-LyricsLine, .lyrics-versionSelector) { margin-left: clamp(24px, 4cqw, 60px) !important; margin-right: clamp(24px, 5cqw, 80px) !important; }
+.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) :is(.lyrics-lyricsContainer-LyricsLine, .lyrics-versionSelector) { margin-left: clamp(24px, 4cqw, 60px) !important; margin-right: max(40px, 10cqw) !important; }   /* the sung line grows 10% to the right */
 .lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) .lyrics-lyricsContainer-SyncedLyrics { --lyrics-line-height: calc(var(--lyrics-font-size) * .55); }   /* the app moves each line by this on top of its place: the gap between lines */
 .lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) :is(.lyrics-lyricsContainer-SyncedLyrics, .lyrics-lyricsContainer-UnsyncedLyricsPage) .lyrics-lyricsContainer-LyricsLine { font-size: calc(var(--lyrics-font-size) * 1.25); line-height: calc(8px + var(--lyrics-font-size) * 1.25); text-wrap: balance; }
 @container skye-lyrics (max-width: 760px) {   /* no room for both: the words win */

@@ -206,6 +206,38 @@ const pickColour = (px) => {
   btn.element?.classList.add("skye-toggle");
   setMode(localStorage.getItem(KEY) === "angelic");
 
+  // ---- Spotify hears of a hover once the pointer settles ----
+  // It opens a tooltip for everything the pointer passes and lays the page out several times for each, which froze a
+  // moving pointer down to 6 fps. React takes every hover from mouseover/mouseout, so those two are held back here and
+  // sent on as one step. Presses, drags, menus and leaving the window go through at once; CSS :hover is not involved.
+  const SETTLE = 110, FLOATING = "[data-tippy-root], #context-menu, [role='menu'], [role='dialog'], [data-testid='dialog-root']";
+  let trail = [], at = null, spot = null, settling = 0, sending = false;
+  const tell = () => {
+    clearTimeout(settling); settling = 0;
+    if (at && !at.isConnected) at = document.elementFromPoint(spot.clientX, spot.clientY);
+    // what was hovered may be gone (play turns into pause): its nearest parent still there is what the pointer leaves
+    const from = trail.find((n) => n.isConnected) ?? null, to = at, shared = { bubbles: true, cancelable: true, view: window, ...spot };
+    if (from === to) return;
+    trail = []; for (let n = to; n?.nodeType === 1; n = n.parentNode) trail.push(n);
+    sending = true;
+    try {
+      from?.dispatchEvent(new MouseEvent("mouseout", { ...shared, relatedTarget: to }));
+      to?.dispatchEvent(new MouseEvent("mouseover", { ...shared, relatedTarget: from }));
+    } finally { sending = false; }
+  };
+  const hover = (e) => {
+    if (sending) return;
+    e.stopImmediatePropagation();
+    const to = e.type === "mouseover" ? e.target : e.relatedTarget;
+    spot = { clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, buttons: e.buttons, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey };
+    if (to === at && settling) return;
+    at = to;
+    if (!to || e.buttons || to.closest?.(FLOATING) || trail[0]?.closest?.(FLOATING)) return tell();
+    clearTimeout(settling); settling = setTimeout(tell, SETTLE);
+  };
+  for (const type of ["mouseover", "mouseout"]) addEventListener(type, hover, true);
+  addEventListener("pointerdown", () => { if (settling) tell(); }, true);
+
   // ---- backdrop drift + liquid glass ----
   // One WebGL canvas behind the interface redraws the backdrop, bent, inside every piece of glass. A CSS
   // backdrop-filter per piece did the same job but cost more than half the frame rate in Spotify.

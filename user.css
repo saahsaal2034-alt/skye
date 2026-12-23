@@ -3236,7 +3236,9 @@ body.skye-angelic #skye-stage .run { width: min(60%, 90vh); }
 body.skye-angelic #skye-stage .keys { margin: 0; }
 body.skye-angelic #skye-stage button[data-do="leave"] { margin-left: 12px; }
 
-body.skye-away #skye-stage, body.skye-away #skye-stage * { transition: none !important; }
+/* named one by one: ending this in * made every window switch restyle the whole app (120 ms, now under 1) */
+body.skye-away #skye-stage, body.skye-away #skye-stage .veil, body.skye-away #skye-stage .hall,
+body.skye-away #skye-stage .words, body.skye-away #skye-stage .keys { transition: none !important; }
 
 /* ---------- Aura: the words. Handwriting (skye-ink.js) and the line being sung (Lyrics Plus) ---------- */
 
@@ -3344,6 +3346,15 @@ body:not(.skye-playing) .skye-sung > span::after { animation-play-state: paused;
 
 /* player: the key sits centred under the tempo. Stacked, not in one line: that would cut the song's name short */
 .main-nowPlayingBar-left [data-testid="bpm-key-metadata"] { align-items: center; }
+
+/* right panel: Credits, Next in queue and the rest are headings and space, never framed (their words start on the panel's own line, so a frame cuts the first letter).
+   By tag, because Spotify gives only some of them the section class. The lyrics preview keeps its card. */
+.Root__right-sidebar :is(section, .main-nowPlayingView-section, .main-nowPlayingView-queue, .main-nowPlayingView-panel, .main-nowPlayingView-contextItemInfo ~ div > div):not(#_):not(#_):not([data-testid="lyrics-npv-section"], [data-testid="lyrics-npv-section"] *) {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
 
 /* ---------- Animations off: profile menu > "Skye animations" ---------- */
 body.skye-still:not(#_):not(#_), body.skye-still:not(#_):not(#_) *, body.skye-still:not(#_):not(#_) *::before, body.skye-still:not(#_):not(#_) *::after { transition: none !important; animation: none !important; }

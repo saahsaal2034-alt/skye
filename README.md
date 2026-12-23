@@ -16,14 +16,16 @@
 
 **The look**
 - **Gothic / Angelic**: the moon or halo button in the top bar changes everything: background, colours, glass and icons. Your choice is remembered.
+- **Lit by the song**: in Gothic, the castle, the glass and the buttons take the colour of the cover that is playing. Off switch: profile menu > *Song colours*.
+- **Lyrics screen**: a cover card with controls beside large lyrics (needs Lyrics Plus, which comes with Spicetify).
 - **Liquid glass**: buttons, cards and song rows really bend the picture behind them, and the hover glides from song to song.
-- **A living background**: it drifts slowly, follows your mouse a little and picks up a faint tint from the album cover.
+- **A living background**: it drifts slowly and follows your mouse a little.
 - **Every page**: home, playlists, search, library, queue, lyrics, menus and Marketplace are all themed.
 - **Three accent colours**: `skye` (silver), `ember` (crimson) and `violet-night` (violet).
 
 **Made to stay smooth**
 - The glass is drawn on your graphics card in one go, and rests when nothing moves.
-- *Liquid glass* and *Skye animations* each have an off switch in the profile menu.
+- *Liquid glass*, *Song colours* and *Skye animations* each have an off switch in the profile menu.
 
 **Optional extra:** a matching Lyrics Plus with more lyrics sources and line looping, so you can repeat one part of a song. It needs a few steps by hand, see below.
 

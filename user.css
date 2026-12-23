@@ -574,7 +574,6 @@ body.skye-angelic #skye-bg {
 }
 body.skye-angelic #skye-bg::after { background: radial-gradient(120% 95% at 50% 35%, transparent 55%, rgba(120, 96, 58, .30) 100%); }
 body.skye-angelic::after { filter: invert(1); opacity: .28; }      /* grain becomes fine paper texture */
-body.skye-angelic #skye-glow { opacity: 0 !important; }            /* the cover-tinted glow muddies ivory */
 body.skye-angelic .encore-text-headline-large:not(_):not(_),
 body.skye-angelic .encore-text-headline-medium:not(_):not(_),
 body.skye-angelic .main-entityHeader-title:not(_):not(_),
@@ -2240,6 +2239,67 @@ body.skye-away [data-testid="control-button-playpause"]::after { animation-play-
 /* --- Gothic / Angelic: the new world opens in a circle from the button (skye.js) --- */
 html.skye-flip *, html.skye-flip *::before, html.skye-flip *::after { transition: none !important; }   /* colours are settled before the circle opens */
 html.skye-flip::view-transition-old(root), html.skye-flip::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* ==========================================================================
+   LIT BY THE SONG (Gothic): skye.js recolours the castle and sets the accent from the cover, and puts
+   .skye-lit on <body>. The glass catches the same light on its rims.
+   ========================================================================== */
+#skye-now, .lyrics-lyricsContainer-LyricsContainer > * { --now-w: clamp(230px, 27cqw, 340px); }
+#skye-bg > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }   /* already has the vignette in it */
+body.skye-lit {
+  --lux-edge: inset 1px 1px 0 rgba(var(--skye-accent-rgb), .50), inset -1px -1px 0 rgba(var(--skye-accent-rgb), .20), inset 0 0 22px rgba(var(--skye-accent-rgb), .07);
+  --lux-panel: linear-gradient(180deg, rgba(var(--skye-bg-rgb), .40), rgba(var(--skye-bg-rgb), .22));
+  --skye-glow-near: rgba(var(--skye-accent-rgb), .55);
+}
+
+/* a page's big play button carries the song's colour */
+body.skye-lit .main-actionBar-ActionBar :is(.main-playButton-PlayButton button, [data-testid="play-button"]):not(#_) > span { background: var(--skye-accent) !important; box-shadow: 0 6px 26px -6px rgba(var(--skye-accent-rgb), .7) !important; }
+body.skye-lit .main-actionBar-ActionBar :is(.main-playButton-PlayButton button, [data-testid="play-button"]):not(#_) svg { fill: #0c0c0d !important; color: #0c0c0d !important; filter: none !important; }
+
+/* ---------- Lyrics screen: cover card on the left, large lyrics on the right ---------- */
+.lyrics-lyricsContainer-LyricsContainer {
+  container: skye-lyrics / inline-size;
+  background: linear-gradient(90deg, rgba(var(--skye-bg-rgb), .26), rgba(var(--skye-bg-rgb), .50) 46%, rgba(var(--skye-bg-rgb), .40)) !important;
+}
+#skye-now {
+  position: absolute; z-index: 2; left: clamp(24px, 4cqw, 56px); top: 50%; translate: 0 -50%;
+  width: var(--now-w); max-height: calc(100% - 150px); box-sizing: border-box; padding: 16px 16px 14px;
+  display: flex; flex-direction: column; gap: 4px;
+  border-radius: 24px; background: linear-gradient(180deg, rgba(var(--skye-fg-rgb), .07), rgba(var(--skye-fg-rgb), .02)), rgba(var(--skye-bg-rgb), .34);
+  box-shadow: var(--lux-edge), var(--lux-shadow-3);
+  color: var(--skye-t1); font-family: var(--skye-ui); user-select: none;
+}
+.skye-now-art { flex: 0 1 auto; min-height: 0; aspect-ratio: 1; margin: 0 auto 12px; max-width: 100%; border-radius: 14px; overflow: hidden; background: rgba(var(--skye-fg-rgb), .06); box-shadow: var(--lux-shadow-2); }
+.skye-now-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.skye-now-art img[hidden] { display: none; }
+#skye-now strong { font: 700 20px/1.25 var(--skye-name); color: var(--skye-strong); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; }
+.skye-now-by { font-size: 14px; line-height: 20px; color: var(--skye-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+#skye-now input { appearance: none; width: 100%; height: 18px; margin: 8px 0 0; background: none; cursor: pointer; flex: none; --at: 0%; }
+#skye-now input::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--skye-accent) var(--at), rgba(var(--skye-fg-rgb), .18) var(--at)); }
+#skye-now input::-webkit-slider-thumb { appearance: none; width: 13px; height: 13px; margin-top: -4px; border-radius: 50%; background: var(--skye-strong); opacity: 0; transition: opacity .15s ease; }
+#skye-now:hover input::-webkit-slider-thumb, #skye-now input:focus-visible::-webkit-slider-thumb { opacity: 1; }
+#skye-now :is(.skye-now-by, .skye-now-time, .skye-now-time span) { font-family: var(--skye-ui) !important; }
+.skye-now-time { display: flex; justify-content: space-between; font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; color: var(--skye-t2); flex: none; }
+.skye-now-keys { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; flex: none; }
+#skye-now button { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: none; color: var(--skye-t2); cursor: pointer; transition: background-color .2s ease, color .2s ease, scale .28s var(--skye-bounce); }
+#skye-now button:hover { background: rgba(var(--skye-fg-rgb), .10); color: var(--skye-strong); }
+#skye-now button:active { scale: .9; }
+#skye-now button[aria-pressed="true"] { color: var(--skye-accent-ink); background: rgba(var(--skye-accent-rgb), .16); }
+#skye-now button[data-do="play"] { width: 54px; height: 54px; background: var(--skye-accent); color: #0c0c0d; }
+#skye-now button[data-do="play"] svg { width: 20px; height: 20px; }
+#skye-now button[data-do="play"]:hover { background: var(--skye-accent-ink); color: rgb(var(--skye-bg-rgb)); }
+body.skye-lit #skye-now button[data-do="play"]:hover, body:not(.skye-angelic) #skye-now button[data-do="play"]:hover { color: #0c0c0d; }
+#skye-now :is(button, input):focus-visible { outline: 2px solid var(--skye-accent); outline-offset: 2px; }
+/* the words: bigger, and out of the card's way */
+.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) > :is(.lyrics-lyricsContainer-SyncedLyricsPage, .lyrics-lyricsContainer-UnsyncedLyricsPage, .lyrics-lyricsContainer-LyricsUnavailablePage) { margin-left: calc(var(--now-w) + clamp(24px, 4cqw, 56px)); }
+.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) .lyrics-lyricsContainer-Provider { padding-left: clamp(24px, 4cqw, 60px) !important; }
+.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) :is(.lyrics-lyricsContainer-LyricsLine, .lyrics-versionSelector) { margin-left: clamp(24px, 4cqw, 60px) !important; margin-right: clamp(24px, 5cqw, 80px) !important; }
+.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) .lyrics-lyricsContainer-SyncedLyrics { --lyrics-line-height: calc(var(--lyrics-font-size) * .55); }   /* the app moves each line by this on top of its place: the gap between lines */
+.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) :is(.lyrics-lyricsContainer-SyncedLyrics, .lyrics-lyricsContainer-UnsyncedLyricsPage) .lyrics-lyricsContainer-LyricsLine { font-size: calc(var(--lyrics-font-size) * 1.25); line-height: calc(8px + var(--lyrics-font-size) * 1.25); text-wrap: balance; }
+@container skye-lyrics (max-width: 760px) {   /* no room for both: the words win */
+  #skye-now { display: none; }
+  .lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) > :is(.lyrics-lyricsContainer-SyncedLyricsPage, .lyrics-lyricsContainer-UnsyncedLyricsPage, .lyrics-lyricsContainer-LyricsUnavailablePage) { margin-left: 0; }
+}
 
 /* ---------- Animations off: profile menu > "Skye animations" ---------- */
 body.skye-still:not(#_):not(#_), body.skye-still:not(#_):not(#_) *, body.skye-still:not(#_):not(#_) *::before, body.skye-still:not(#_):not(#_) *::after { transition: none !important; animation: none !important; }

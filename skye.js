@@ -1,5 +1,5 @@
 // Skye theme companion: background layer + mouse parallax, "playing" state for the
-// progress sheen, and a faint glow tinted from the current album art.
+// progress sheen, the castle lit in the colour of the current cover, and a cover card beside the lyrics.
 // Only transform/opacity change per frame; the rAF loop sleeps once the layer settles.
 
 // ---- startup watchdog ----
@@ -33,6 +33,34 @@
   check();
 })();
 
+// ---- colour helpers (no Spotify needed) ----
+const hsl = (h, s, l) => { // degrees, %, % -> [r, g, b]
+  s /= 100; l /= 100;
+  const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return [f(0), f(8), f(4)];
+};
+// cover pixels (rgba) -> { h, s } or null when there is no real colour. Pinks become blood red: no pink in this kingdom.
+const pickColour = (px) => {
+  const bins = new Float64Array(24), x = new Float64Array(24), y = new Float64Array(24);
+  let all = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const [r, g, b] = [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255], max = Math.max(r, g, b), c = max - Math.min(r, g, b);
+    all++;
+    if (c < .1) continue;
+    const h = 60 * (max === r ? ((g - b) / c + 6) % 6 : max === g ? (b - r) / c + 2 : (r - g) / c + 4), n = Math.floor(h / 15) % 24, w = c * c;
+    bins[n] += w; x[n] += w * Math.cos(h * Math.PI / 180); y[n] += w * Math.sin(h * Math.PI / 180);
+  }
+  const near = (a, n) => a[n] + .6 * (a[(n + 1) % 24] + a[(n + 23) % 24]);
+  let best = 0;
+  for (let n = 1; n < 24; n++) if (near(bins, n) > near(bins, best)) best = n;
+  const power = Math.sqrt(near(bins, best) / all); // 0 grey .. about .7 one loud colour
+  if (power < .07) return null;
+  let h = (Math.atan2(near(y, best), near(x, best)) * 180 / Math.PI + 360) % 360, s = Math.min(1, power * 2.6);
+  if (h > 278 && h < 350) h = 354;
+  if (h > 65 && h < 165) s *= .6; // green stone looks sick at full strength
+  return { h: Math.round(h), s: +s.toFixed(2) };
+};
+
 (function skye() {
   // where the pictures are: beside Spotify's own files, or, installed from Marketplace, in the assets folder next to this script
   const from = document.currentScript?.src;
@@ -53,6 +81,7 @@
   // which, when off, silently disabled every animation.
   const STILL = "skye:still";
   const isStill = () => document.body.classList.contains("skye-still");
+  const isAngelic = () => document.body.classList.contains("skye-angelic");
   document.body.classList.toggle("skye-still", localStorage.getItem(STILL) === "1");
   whenPlayer(() => { try {
     new Spicetify.Menu.Item("Skye animations", !isStill(), (item) => {
@@ -72,6 +101,19 @@
       item.setState(!flat);
     }).register();
   } catch (e) { console.warn("[skye] no glass switch", e); } });
+  // ---- song colours switch: the castle, its glass and the accents take the cover's colour (Gothic only) ----
+  const GREY = "skye:grey";
+  let song = null; // { h: hue 0-360, s: strength 0-1 }, null for a black-and-white cover
+  const isRed = () => song.h > 335 || song.h < 14; // light red is pink, so reds go darker instead
+  const isLit = () => !!song && !isAngelic() && localStorage.getItem(GREY) !== "1";
+  whenPlayer(() => { try {
+    new Spicetify.Menu.Item("Song colours", localStorage.getItem(GREY) !== "1", (item) => {
+      const grey = localStorage.getItem(GREY) !== "1";
+      localStorage.setItem(GREY, grey ? "1" : "0");
+      item.setState(!grey);
+      glassReady?.(true);
+    }).register();
+  } catch (e) { console.warn("[skye] no colour switch", e); } });
   // ---- menus fade out: they are removed at once, so leave a copy where they stood ----
   const POPUP = ".main-contextMenu-menu, [data-encore-id='popover']";
   const spots = new WeakMap();
@@ -107,18 +149,11 @@
 
   const bg = document.createElement("div");
   bg.id = "skye-bg";
-  const glow = document.createElement("div");
-  glow.id = "skye-glow";
   const dust = document.createElement("div");
   dust.id = "skye-dust";
   dust.append(document.createElement("i"), document.createElement("i"));
-  document.body.prepend(bg, glow, dust);
+  document.body.prepend(bg, dust);
   document.body.classList.add("skye-has-bg");
-
-  Object.assign(glow.style, {
-    position: "fixed", inset: "0", zIndex: "-1", pointerEvents: "none",
-    opacity: "0", transition: "opacity 1.2s ease", contain: "strict",
-  });
 
   // ---- Gothic ⇄ Angelic toggle ----
   const KEY = "skye:mode";
@@ -178,7 +213,7 @@
   const GLASS = ".Root__globalNav .main-globalNav-navLink, .Root__globalNav .main-topBar-searchBar, .main-actionButtons-button," +
     ".main-userWidget-box, .main-nowPlayingBar-container, .main-actionBar-ActionBarRow, .main-nowPlayingView-section:not(.main-nowPlayingView-musicVideo)," +
     ".main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed)," +
-    ".view-homeShortcutsGrid-shortcut, .x-sortBox-sortDropdown, .x-filterBox-expandButton," +
+    "#skye-now, .view-homeShortcutsGrid-shortcut, .x-sortBox-sortDropdown, .x-filterBox-expandButton," +
     "[data-testid='playlist-toolbar'] [class*='button-primary__inner'], .main-yourLibraryX-listItem[aria-selected='true'] [data-encore-id='listRow']," + SHELF;
   const HOT = ".main-trackList-trackListRow, .main-card-cardContainer, .main-yourLibraryX-listItem [data-encore-id='listRow']"; // glass only while hovered
   const PANEL = ".Root__main-view, .Root__right-sidebar, .Root__nav-bar"; // scrolled glass must not leave its panel
@@ -190,9 +225,13 @@
     precision highp float;
     in vec2 p; out vec4 o;
     uniform vec4 rect, clip; uniform vec2 rad, size, mouse, shift; uniform vec3 tint, drop;
-    uniform float alpha, dpr, lit, zoom, hover, light, raise; uniform sampler2D pic;
+    uniform float alpha, dpr, lit, zoom, hover, light, raise, turn; uniform sampler2D pic, was;
     float box(vec2 q, vec2 h, float r) { vec2 a = abs(q) - h + r; return length(max(a, 0.)) + min(max(a.x, a.y), 0.) - r; }
-    vec3 look(vec2 s) { vec2 c = size * .5; return textureLod(pic, ((s - c - shift) / zoom + c + ${ROOM}.) / (size + ${2 * ROOM}.), 1.).rgb; }
+    vec3 look(vec2 s) {
+      vec2 c = size * .5, at = ((s - c - shift) / zoom + c + ${ROOM}.) / (size + ${2 * ROOM}.);
+      vec3 now = textureLod(pic, at, 1.).rgb;
+      return turn < 1. ? mix(textureLod(was, at, 1.).rgb, now, turn) : now;
+    }
     void main() {
       vec2 h = rect.zw * .5, q = p - rect.xy - h;
       float r = min(rad.x, min(h.x, h.y)), d = box(q, h, r);
@@ -217,7 +256,7 @@
     }`;
   const canvas = document.createElement("canvas");
   canvas.id = "skye-glass";
-  bg.after(canvas); // under the cover glow and the dust
+  bg.after(canvas); // under the dust
   const pictures = {};
   for (const mode of ["gothic", "angelic"]) {
     const img = pictures[mode] = new Image();
@@ -225,13 +264,23 @@
     img.crossOrigin = "anonymous"; // WebGL may only use pictures loaded this way
     img.src = `${skye.home}${mode}-bg.webp`;
   }
-  const isAngelic = () => document.body.classList.contains("skye-angelic");
-  // the backdrop exactly as user.css paints #skye-bg: picture, two veils, vignette. Keep the two in step.
+    // the backdrop exactly as user.css paints #skye-bg: picture, two veils, vignette. Keep the two in step.
   const paint = (w, h) => {
     const c = document.createElement("canvas"), g = c.getContext("2d"), light = isAngelic(), img = pictures[light ? "angelic" : "gothic"];
     c.width = w; c.height = h;
     const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
     g.drawImage(img, (w - iw) * .5, (h - ih) * (light ? .35 : .4), iw, ih);
+    if (isLit()) { // recolour the stone and sky, then a light rising behind the castle
+      const { h: hue, s } = song;
+      g.globalCompositeOperation = "color"; g.globalAlpha = .6 + .3 * s;
+      g.fillStyle = `hsl(${hue} ${16 + 24 * s}% 45%)`; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = "soft-light"; g.globalAlpha = .5 + .5 * s;
+      const f = g.createRadialGradient(w * .62, h * .38, 0, w * .62, h * .38, w * .6);
+      f.addColorStop(0, `hsl(${hue} ${30 + 40 * s}% 74%)`); f.addColorStop(.55, `hsl(${hue} ${20 + 25 * s}% 40%)`); f.addColorStop(1, `hsl(${hue} 30% 14%)`);
+      g.fillStyle = f; g.fillRect(0, 0, w, h);
+      if (isRed()) { g.globalCompositeOperation = "multiply"; g.globalAlpha = .4 + .35 * s; g.fillStyle = `hsl(${hue} 62% 38%)`; g.fillRect(0, 0, w, h); }
+      g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+    }
     const oval = (rx, ry, cy, stops) => {
       g.save();
       g.translate(w / 2, h * cy); g.scale(w * rx, h * ry);
@@ -273,19 +322,49 @@
     const at = gl.getAttribLocation(program, "at");
     gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const unit of [0, 1]) { // the backdrop now, and the one it is turning from
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    }
+    unit = 0;
   };
-  const bake = () => {
-    if (!gl || !pictures[isAngelic() ? "angelic" : "gothic"].naturalWidth) return;
-    canvas.width = Math.round(innerWidth * devicePixelRatio); canvas.height = Math.round(innerHeight * devicePixelRatio);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paint(innerWidth + 2 * ROOM, innerHeight + 2 * ROOM));
+  let unit = 0, turn = 1, turnedAt = 0; // which texture holds the newest backdrop; how far the change to it has come, since when
+  const TURN = .9; // seconds
+  const relight = (soft) => { // accents, and the recoloured picture over the plain one
+    const lit = isLit(), st = document.body.style;
+    document.body.classList.toggle("skye-lit", lit);
+    for (const [name, sat, l] of lit && isRed() ? [["button", 72, 50], ["button-active", 82, 64]] : [["button", 58, 74], ["button-active", 70, 86]]) {
+      const c = lit && hsl(song.h, sat * (.35 + .65 * song.s), l);
+      if (c) { st.setProperty(`--spice-${name}`, `rgb(${c})`); st.setProperty(`--spice-rgb-${name}`, c.join()); }
+      else { st.removeProperty(`--spice-${name}`); st.removeProperty(`--spice-rgb-${name}`); }
+    }
+    const old = [...bg.children], pic = pictures[isAngelic() ? "angelic" : "gothic"].naturalWidth ? paint(innerWidth + 2 * ROOM, innerHeight + 2 * ROOM) : null;
+    if (lit && pic) {
+      bg.append(pic);
+      if (soft) pic.animate({ opacity: [0, 1] }, TURN * 1000);
+      setTimeout(() => old.forEach((c) => c.remove()), soft ? TURN * 1000 : 0);
+    } else for (const c of old) {
+      if (soft) c.animate({ opacity: [1, 0] }, { duration: TURN * 1000, fill: "forwards" }).onfinish = () => c.remove(); else c.remove();
+    }
+    return pic;
+  };
+  const bake = (change) => {
+    const soft = change === true && !isStill() && !document.hidden, pic = relight(soft);
+    if (!gl || !pic) return;
+    const W = Math.round(innerWidth * devicePixelRatio), H = Math.round(innerHeight * devicePixelRatio);
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H); }
+    if (soft && baked) unit = 1 - unit;
+    turn = soft && baked ? 0 : 1; turnedAt = performance.now();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic);
     gl.generateMipmap(gl.TEXTURE_2D);
+    gl.uniform1i(u.pic, unit); gl.uniform1i(u.was, 1 - unit);
     baked = true;
     drawn = "";
     for (const el of pieces.keys()) measure(el); // corners can differ per mode
+    if (soft) wake(TURN * 1000 + 100);
     draw();
   };
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); gl = null; });
@@ -370,7 +449,7 @@
     }
     const age = still ? 9 : Math.min(9, (performance.now() - clickAt) / 1000), ring = age > 1.2 ? 9 : age;
     // nothing moved since the last picture: leave the canvas alone, so the graphics card has nothing to do
-    const now = [W, H, light, still, x, y, zoom * 2000, px, py, ring * 200, ...list.flat().map((v, i) => i % 13 > 9 ? v * 100 : v)].map((v) => Math.round(v * 10)).join();
+    const now = [W, H, light, still, x, y, zoom * 2000, px, py, ring * 200, turn * 100, ...list.flat().map((v, i) => i % 13 > 9 ? v * 100 : v)].map((v) => Math.round(v * 10)).join();
     if (now === drawn) return;
     drawn = now;
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -379,8 +458,9 @@
     gl.uniform2f(u.shift, x, y); gl.uniform1f(u.zoom, zoom);
     gl.uniform2f(u.mouse, px, py); gl.uniform1f(u.light, still ? 0 : 1);
     gl.uniform3f(u.drop, clickX, clickY, ring);
-    gl.uniform1f(u.lit, light ? 1.03 : 1.25);
-    light ? gl.uniform3f(u.tint, 1, .95, .82) : gl.uniform3f(u.tint, .84, .89, 1);
+    gl.uniform1f(u.lit, light ? 1.03 : 1.25); gl.uniform1f(u.turn, turn);
+    const rim = light ? [1, .95, .82] : isLit() ? hsl(song.h, 75 * song.s, isRed() ? 56 : 84).map((v) => v / 255) : [.84, .89, 1];
+    gl.uniform3f(u.tint, ...rim);
     for (const p of list) {
       gl.uniform4f(u.rect, p[0], p[1], p[2], p[3]); gl.uniform4f(u.clip, p[4], p[5], p[6], p[7]); gl.uniform2f(u.rad, p[8], p[9]);
       gl.uniform1f(u.alpha, p[10]); gl.uniform1f(u.hover, p[11]); gl.uniform1f(u.raise, p[12]);
@@ -411,6 +491,7 @@
       vx += ((mx - px) * 420 - vx * 26) * dt / 4; vy += ((my - py) * 420 - vy * 26) * dt / 4;
       px += vx * dt / 4; py += vy * dt / 4;
     }
+    if (turn < 1) turn = Math.min(1, (performance.now() - turnedAt) / 1000 / TURN);
     if (aim && performance.now() - scrolled > 110) { aim = false; setHot(mx > -900 ? target() : null); }
     if (hotEl && !hotEl.isConnected) { hotEl = null; aim = true; }
     glide.on += (!!hotEl - glide.on) * (still ? 1 : ease(hotEl ? 22 : 12));
@@ -461,6 +542,7 @@
     ['section[data-shelf-collapsable] [style*="--onboarding-card-color-dark"] p[style*="font-size"]', "data-skye-tip-title"],
     ['[role="listitem"] > a > div[style*="background-color"]', "data-skye-tile"],
   ];
+  const LYRICS = ".lyrics-lyricsContainer-LyricsContainer";
   const label = (root) => { for (const [sel, name] of LABELS) each(root, sel, (el) => el.setAttribute(name, "")); };
   // entrance order of cards and rows: the place of their slot among its neighbours, 0-7
   const place = (el) => { let n = 0; while (n < 7 && (el = el?.previousElementSibling)) n++; return n; };
@@ -487,33 +569,89 @@
   addEventListener("blur", () => document.body.classList.add("skye-away"));
   addEventListener("focus", () => { document.body.classList.remove("skye-away"); wake(); });
 
-  // ---- album-art glow (one lookup per song change, no polling) ----
-  const rgb = (hex) => {
-    const n = parseInt(String(hex).replace("#", ""), 16);
-    return Number.isNaN(n) ? null : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  // ---- the song's colour, read from its cover once per song ----
+  const cover = (item) => {
+    const url = item?.metadata?.image_xlarge_url || item?.metadata?.image_large_url || item?.metadata?.image_url || item?.album?.images?.[0]?.url || "";
+    return url.replace(/^spotify:image:/, "https://i.scdn.co/image/");
   };
   let lastUri = "";
-  const updateGlow = async () => {
-    const uri = Spicetify.Player.data?.item?.uri;
-    if (!uri || uri === lastUri || !Spicetify.colorExtractor) return;
+  const updateSong = async () => {
+    const item = Spicetify.Player.data?.item, uri = item?.uri;
+    if (!uri || uri === lastUri) return;
     lastUri = uri;
+    let next = null, error;
     try {
-      const c = await Spicetify.colorExtractor(uri);
-      const raw = rgb(c?.VIBRANT || c?.PROMINENT || c?.LIGHT_VIBRANT);
-      if (!raw || uri !== lastUri) return;
-      // pull 70% toward grey: a cold hint of the cover, never a pink or green wash
-      const lum = 0.3 * raw[0] + 0.59 * raw[1] + 0.11 * raw[2];
-      const v = raw.map((ch) => Math.round(ch * 0.3 + lum * 0.7));
-      glow.style.opacity = "0";
-      setTimeout(() => {
-        glow.style.background =
-          `radial-gradient(60% 50% at 50% 100%, rgba(${v}, .16), transparent 70%),` +
-          `radial-gradient(40% 35% at 85% 0%, rgba(${v}, .08), transparent 70%)`;
-        glow.style.opacity = "1";
-      }, 400);
-    } catch { /* local files / ads have no colors: keep the last glow */ }
+      const img = new Image(), c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+      img.crossOrigin = "anonymous"; img.src = cover(item);
+      await img.decode();
+      c.width = c.height = 32;
+      g.drawImage(img, 0, 0, 32, 32);
+      next = pickColour(g.getImageData(0, 0, 32, 32).data);
+    } catch (e) { error = String(e?.message || e).slice(0, 120); } // local files and ads have no readable cover: plain castle
+    if (uri !== lastUri) return;
+    localStorage.setItem("skye:song-colour", JSON.stringify({ at: new Date().toISOString(), ...next, error }));
+    if (next?.h === song?.h && next?.s === song?.s) return;
+    song = next;
+    bake(true);
   };
-  whenPlayer(() => { Spicetify.Player.addEventListener("songchange", updateGlow); updateGlow(); });
+  whenPlayer(() => { Spicetify.Player.addEventListener("songchange", updateSong); updateSong(); });
+
+  // ---- cover card with controls beside the lyrics (Lyrics Plus) ----
+  const stage = document.createElement("aside");
+  stage.id = "skye-now";
+  stage.setAttribute("aria-label", "Now playing");
+  const icon = (d) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">${d}</svg>`;
+  const ICONS = Object.fromEntries(["shuffle", "skip-back", "play", "pause", "skip-forward", "repeat", "repeat-once"].map((n) => [n, icon(Spicetify.SVGIcons?.[n] || "")]));
+  stage.innerHTML = `<div class="skye-now-art"><img alt="" draggable="false"></div><strong></strong><span class="skye-now-by"></span>
+    <input type="range" min="0" max="1000" value="0" aria-label="Song position"><div class="skye-now-time"><span>0:00</span><span>0:00</span></div>
+    <div class="skye-now-keys">${["shuffle", "skip-back", "play", "skip-forward", "repeat"].map((n) => `<button type="button" data-do="${n}">${ICONS[n]}</button>`).join("")}</div>`;
+  const [art, title, by, seek, times] = ["img", "strong", ".skye-now-by", "input", ".skye-now-time"].map((q) => stage.querySelector(q));
+  const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+  let dragging = false, shown = "";
+  const showTime = () => {
+    if (!stage.isConnected || dragging) return;
+    const P = Spicetify.Player, all = P.getDuration() || 0, at = Math.min(P.getProgress() || 0, all), key = `${Math.floor(at / 500)}|${all}`;
+    if (key === shown) return; // twice a second is enough
+    shown = key;
+    seek.value = all ? at / all * 1000 : 0;
+    seek.style.setProperty("--at", `${seek.value / 10}%`);
+    seek.setAttribute("aria-valuetext", `${clock(at)} of ${clock(all)}`);
+    times.children[0].textContent = clock(at); times.children[1].textContent = clock(all);
+  };
+  const showKeys = () => {
+    if (!stage.isConnected) return;
+    const P = Spicetify.Player, key = (n) => stage.querySelector(`[data-do="${n}"]`);
+    const set = (el, svg, label, on) => { if (el.dataset.is !== svg) { el.dataset.is = svg; el.innerHTML = ICONS[svg]; } el.title = el.ariaLabel = label; if (on != null) el.setAttribute("aria-pressed", String(on)); };
+    const playing = P.isPlaying(), shuffle = !!P.getShuffle?.(), repeat = P.getRepeat?.() || 0;
+    set(key("play"), playing ? "pause" : "play", playing ? "Pause" : "Play");
+    set(key("skip-back"), "skip-back", "Previous"); set(key("skip-forward"), "skip-forward", "Next");
+    set(key("shuffle"), "shuffle", "Shuffle", shuffle);
+    set(key("repeat"), repeat === 2 ? "repeat-once" : "repeat", ["Repeat", "Repeating all", "Repeating this song"][repeat], repeat > 0);
+  };
+  const showSong = () => {
+    if (!stage.isConnected) return;
+    const item = Spicetify.Player.data?.item, m = item?.metadata ?? {}, src = cover(item);
+    title.textContent = m.title || item?.name || "";
+    by.textContent = item?.artists?.map((a) => a.name).filter(Boolean).join(", ") || m.artist_name || "";
+    if (art.getAttribute("src") !== src) { art.hidden = !src; if (src) art.src = src; else art.removeAttribute("src"); }
+    shown = ""; showTime(); showKeys();
+  };
+  art.onerror = () => { art.hidden = true; };
+  art.onload = () => { art.hidden = false; };
+  stage.addEventListener("click", (e) => {
+    const P = Spicetify.Player;
+    ({ shuffle: () => P.toggleShuffle(), "skip-back": () => P.back(), play: () => P.togglePlay(), "skip-forward": () => P.next(), repeat: () => P.toggleRepeat() })[e.target.closest("[data-do]")?.dataset.do]?.();
+    setTimeout(showKeys, 250); // Spotify answers a moment later
+  });
+  seek.oninput = () => { dragging = true; seek.style.setProperty("--at", `${seek.value / 10}%`); times.children[0].textContent = clock(seek.value / 1000 * Spicetify.Player.getDuration()); };
+  seek.onchange = () => { dragging = false; shown = ""; Spicetify.Player.seek(Math.max(2, Math.round(seek.value / 1000 * Spicetify.Player.getDuration()))); }; // Spicetify reads 0-1 as a fraction
+  const seatCard = (el) => { if (!el.classList.contains("fad-enabled") && stage.parentElement !== el) { el.append(stage); whenPlayer(showSong); } };
+  each(document.body, LYRICS, seatCard);
+  whenPlayer(() => {
+    Spicetify.Player.addEventListener("songchange", showSong);
+    Spicetify.Player.addEventListener("onplaypause", showKeys);
+    Spicetify.Player.addEventListener("onprogress", showTime);
+  });
 
   // ---- remove promo/onboarding blocks that have no stable selector (matched by visible text) ----
   // shortcut: English UI text only; add the localized strings if Spotify's language changes.
@@ -595,11 +733,11 @@
     for (const r of records) {
       if (r.target.closest?.(".Root__now-playing-bar")) barChanged = true;
       else if (r.target.closest?.(".Root__right-sidebar")) sideChanged = true;
-      for (const n of r.addedNodes) if (n.nodeType === 1 && n.isConnected) { label(n); if (entering) cascade(n); }
+      for (const n of r.addedNodes) if (n.nodeType === 1 && n.isConnected) { label(n); each(n, LYRICS, seatCard); if (entering) cascade(n); }
       if (r.target === document.body || r.target.matches?.(".Root__top-container")) barChanged = sideChanged = true; // whole panels swapped
     }
     later();
   }).observe(document.body, { childList: true, subtree: true });
   sweep();
-  setInterval(() => { if (!document.hidden) { barChanged = sideChanged = true; label(document.body); sweep(); } }, 5000); // safety net if mutations are ever missed
+  setInterval(() => { if (!document.hidden) { barChanged = sideChanged = true; label(document.body); each(document.body, LYRICS, seatCard); sweep(); } }, 5000); // safety net if mutations are ever missed
 })();

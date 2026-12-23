@@ -495,7 +495,7 @@ const pickColour = (px) => {
   };
   // The hovered song, card or library row: one piece of glass that slides and stretches from one to the next.
   // `off` is how far each edge (left, top, right, bottom) still is from its place, so scrolling doesn't disturb it.
-  let hotEl = null, aim = false, placed = "";
+  let hotEl = null, aim = false, aimed = 0, placed = "";
   const glide = { el: null, on: 0, r: 0, off: [0, 0, 0, 0], v: [0, 0, 0, 0], k: [0, 0, 0, 0] };
   const kind = (el) => el.matches(".main-trackList-trackListRow") ? 1 : el.matches(".main-card-cardContainer") ? 2 : 3;
   const setHot = (el) => {
@@ -523,7 +523,7 @@ const pickColour = (px) => {
     if (on) return on;
     for (const [ax, ay, reach] of [[0, 1, 40], [1, 0, 24]]) {
       let a = null, b = null, da = 99, db = 99;
-      for (let d = 4; d <= reach && !(a && b); d += 4) {
+      for (let d = 8; d <= reach && !(a && b); d += 8) {
         if (!a && (a = under(mx - ax * d, my - ay * d))) da = d;
         if (!b && (b = under(mx + ax * d, my + ay * d))) db = d;
       }
@@ -719,7 +719,7 @@ const pickColour = (px) => {
   const tick = (now) => {
     const still = isStill(), away = document.body.classList.contains("skye-away"), drifting = !still && !away;
     // no frames are asked for while nothing moves; the slow backdrop needs about 30 a second, and none behind another window
-    if (now < awake) requestAnimationFrame(tick);
+    if (now < awake) setTimeout(() => requestAnimationFrame(tick), 6); // about 100 a second are plenty: at 300 Hz this kept a whole CPU core busy
     else rest = setTimeout(() => { rest = 0; requestAnimationFrame(tick); }, drifting ? 30 : 500);
     const dt = Math.min(.034, (now - last) / 1000), ease = (k) => 1 - Math.exp(-dt * k);
     last = now;
@@ -742,7 +742,8 @@ const pickColour = (px) => {
       px += vx * dt / 4; py += vy * dt / 4;
     }
     if (turn < 1) turn = Math.min(1, (performance.now() - turnedAt) / 1000 / TURN);
-    if (aim && performance.now() - scrolled > 110) { aim = false; setHot(mx > -900 ? target() : null); }
+    // asking what lies under the pointer is the dearest step here: 25 times a second at most
+    if (aim && now - aimed > 40 && performance.now() - scrolled > 110) { aim = false; aimed = now; setHot(mx > -900 ? target() : null); }
     if (hotEl && !hotEl.isConnected) { hotEl = null; aim = true; }
     glide.on += (!!hotEl - glide.on) * (still ? 1 : ease(hotEl ? 22 : 12));
     for (let step = 0; step < 4; step++) for (let i = 0; i < 4; i++) {

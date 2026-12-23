@@ -243,7 +243,7 @@ body::after {
 }
 body.skye-playing .Root__now-playing-bar [data-testid="playback-progressbar"] .x-progressBar-fillColor::after {
   opacity: 1;
-  animation: skye-sheen 5s linear infinite;
+  animation: skye-sheen 5s steps(150) infinite;   /* 30 pictures a second: a smooth one redraws at the full 300 Hz while music plays */
 }
 @keyframes skye-sheen { to { transform: translateX(100%); } }
 
@@ -2168,7 +2168,7 @@ body.skye-song .main-trackInfo-artists { animation: skye-slide .6s var(--skye-gl
   content: "" !important; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none;
   background: none; border: 1px solid rgba(var(--skye-accent-rgb), .8); opacity: 0;
 }
-body.skye-playing [data-testid="control-button-playpause"]::after { animation: skye-ring 3s var(--skye-ease) infinite; }
+body.skye-playing [data-testid="control-button-playpause"]::after { animation: skye-ring 3s steps(63) infinite; }
 @keyframes skye-ring { from { opacity: .7; scale: 1; } 70%, to { opacity: 0; scale: 1.55; } }
 
 /* --- drifting dust: silver in Gothic, gold in Angelic. One tile, moved by exactly its own height so it loops unseen --- */

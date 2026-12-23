@@ -42,20 +42,20 @@ const hsl = (h, s, l) => { // degrees, %, % -> [r, g, b]
 // cover pixels (rgba) -> { h, s } or null when there is no real colour. Pinks become blood red: no pink in this kingdom.
 const pickColour = (px) => {
   const bins = new Float64Array(24), x = new Float64Array(24), y = new Float64Array(24);
-  let all = 0;
+  let all = 0; // light in the whole cover: colour is judged against it, so dark covers count as much as bright ones
   for (let i = 0; i < px.length; i += 4) {
     const [r, g, b] = [px[i] / 255, px[i + 1] / 255, px[i + 2] / 255], max = Math.max(r, g, b), c = max - Math.min(r, g, b);
-    all++;
-    if (c < .1) continue;
+    all += max * max;
+    if (c < .035) continue;
     const h = 60 * (max === r ? ((g - b) / c + 6) % 6 : max === g ? (b - r) / c + 2 : (r - g) / c + 4), n = Math.floor(h / 15) % 24, w = c * c;
     bins[n] += w; x[n] += w * Math.cos(h * Math.PI / 180); y[n] += w * Math.sin(h * Math.PI / 180);
   }
   const near = (a, n) => a[n] + .6 * (a[(n + 1) % 24] + a[(n + 23) % 24]);
   let best = 0;
   for (let n = 1; n < 24; n++) if (near(bins, n) > near(bins, best)) best = n;
-  const power = Math.sqrt(near(bins, best) / all); // 0 grey .. about .7 one loud colour
-  if (power < .07) return null;
-  let h = (Math.atan2(near(y, best), near(x, best)) * 180 / Math.PI + 360) % 360, s = Math.min(1, power * 2.6);
+  const power = all ? Math.sqrt(near(bins, best) / all) : 0; // 0 grey .. 1 nothing but one pure colour
+  if (power < .13) return null;
+  let h = (Math.atan2(near(y, best), near(x, best)) * 180 / Math.PI + 360) % 360, s = Math.min(1, power * 1.7);
   if (h > 278 && h < 350) h = 354;
   if (h > 65 && h < 165) s *= .6; // green stone looks sick at full strength
   return { h: Math.round(h), s: +s.toFixed(2) };
@@ -579,17 +579,23 @@ const pickColour = (px) => {
     const item = Spicetify.Player.data?.item, uri = item?.uri;
     if (!uri || uri === lastUri) return;
     lastUri = uri;
-    let next = null, error;
+    let next = null, error, seen;
+    const note = (o) => localStorage.setItem("skye:song-colour", JSON.stringify({ at: new Date().toISOString(), ...o }));
+    note({ reading: true });
     try {
       const img = new Image(), c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
-      img.crossOrigin = "anonymous"; img.src = cover(item);
-      await img.decode();
+      img.crossOrigin = "anonymous";
+      await new Promise((done, fail) => { img.onload = done; img.onerror = () => fail(new Error("cover did not load")); img.src = cover(item); }); // decode() can wait forever in a covered window
       c.width = c.height = 32;
       g.drawImage(img, 0, 0, 32, 32);
-      next = pickColour(g.getImageData(0, 0, 32, 32).data);
+      const { data } = g.getImageData(0, 0, 32, 32);
+      next = pickColour(data);
+      let light = 0, colour = 0; // for the note: tells a black-and-white cover from one that came back empty
+      for (let i = 0; i < data.length; i += 4) { const hi = Math.max(data[i], data[i + 1], data[i + 2]); light += hi; colour += hi - Math.min(data[i], data[i + 1], data[i + 2]); }
+      seen = [light, colour].map((v) => Math.round(v / 1024));
     } catch (e) { error = String(e?.message || e).slice(0, 120); } // local files and ads have no readable cover: plain castle
     if (uri !== lastUri) return;
-    localStorage.setItem("skye:song-colour", JSON.stringify({ at: new Date().toISOString(), ...next, error }));
+    note({ ...next, seen, error });
     if (next?.h === song?.h && next?.s === song?.s) return;
     song = next;
     bake(true);
@@ -739,5 +745,5 @@ const pickColour = (px) => {
     later();
   }).observe(document.body, { childList: true, subtree: true });
   sweep();
-  setInterval(() => { if (!document.hidden) { barChanged = sideChanged = true; label(document.body); each(document.body, LYRICS, seatCard); sweep(); } }, 5000); // safety net if mutations are ever missed
+  setInterval(() => { if (!document.hidden) { barChanged = sideChanged = true; label(document.body); each(document.body, LYRICS, seatCard); sweep(); } updateSong(); }, 5000); // safety net if mutations are ever missed
 })();

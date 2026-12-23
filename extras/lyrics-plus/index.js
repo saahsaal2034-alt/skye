@@ -177,6 +177,16 @@ const emptyState = {
 let lyricContainerUpdate;
 let reloadLyrics;
 
+// Skye tap-to-sync: the maker starts from the words already found here, and a song just synced shows up synced
+let skyePage = null;
+window.skyeFoundLyrics = (uri) => CACHE[uri];
+window.addEventListener("skye-lyrics-saved", () => {
+  CACHE = {};
+  if (!skyePage) return;
+  skyePage.state.explicitMode = SYNCED;
+  reloadLyrics();
+});
+
 const fontSizeLimit = { min: 16, max: 256, step: 4 };
 
 const thresholdSizeLimit = { min: 0, max: 100, step: 5 };
@@ -305,7 +315,9 @@ class LyricsContainer extends react.Component {
   async tryServices(trackInfo, mode = -1) {
     const currentMode = CONFIG.modes[mode] || "";
     let finalData = { ...emptyState, uri: trackInfo.uri };
-    for (const id of CONFIG.providersOrder) {
+    // Skye: lyrics you synced yourself win over every other source
+    const own = (JSON.parse(localStorage.getItem(`${APP_NAME}:local-lyrics`)) || {})[trackInfo.uri]?.synced;
+    for (const id of own ? ["local", ...CONFIG.providersOrder.filter((p) => p !== "local")] : CONFIG.providersOrder) {
       const service = CONFIG.providers[id];
       if (spotifyVersion >= "1.2.31" && id === "genius") continue;
       if (!service.on) continue;
@@ -832,12 +844,13 @@ class LyricsContainer extends react.Component {
     this.mousetrap.reset();
     this.mousetrap.bind(CONFIG.visual["fullscreen-key"], this.toggleFullscreen);
     window.addEventListener("fad-request", lyricContainerUpdate);
-    window.addEventListener("skye-lyrics-saved", () => reloadLyrics?.()); // Skye tap-to-sync
+    skyePage = this;
   }
 
   componentWillUnmount() {
     Utils.removeQueueListener(this.onQueueChange);
     this.configButton.deregister();
+    skyePage = null;
     this.mousetrap.reset();
     window.removeEventListener("fad-request", lyricContainerUpdate);
   }

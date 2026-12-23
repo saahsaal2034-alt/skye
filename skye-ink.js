@@ -144,20 +144,24 @@ function skyeInk() {
 
   // ---- writing ----
   const has = (c) => document.body.classList.contains(c), calm = () => document.hidden || has("skye-still") || has("skye-away");
-  /** the main view's free room. One look at its texts and pictures, about once a line */
-  let room = null;
+  /** the main view's free room. Looking at every text and picture stalls a big page (0.2 s on Home), so a look lasts 20 s, or until the page moves */
+  let room = null, hand = {}, handled = 0; // hand: the font of this mode; handled: when the pointer last moved
+  addEventListener("resize", () => { room = null; });
+  addEventListener("pointermove", () => { handled = performance.now(); }, { passive: true });
   const look = (line) => {
     const main = document.querySelector(".Root__main-view"), box = main?.getBoundingClientRect();
     if (!box?.width) return null;
-    if (room && room.line === line && room.at > scrolled) return room;
+    if (room && room.at > scrolled && (room.line === line || performance.now() - room.at < 20000)) return room;
     const rects = [], range = document.createRange(), M = 6;
     const add = (r, clip, weight) => {
       const l = Math.max(r.left, clip.left, box.left), t = Math.max(r.top, clip.top, box.top), e = Math.min(r.right, clip.right, box.right), b = Math.min(r.bottom, clip.bottom, box.bottom);
       if (e - l > 3 && b - t > 3) rects.push([l - box.left - M, t - box.top - M, e - box.left + M, b - box.top + M, weight]);
     };
-    for (const el of main.querySelectorAll("img, button, input, [role='button'], .view-homeShortcutsGrid-shortcut, .main-card-card, [data-encore-id='card']")) { const r = el.getBoundingClientRect(); if (r.height < box.height * 0.8) add(r, r); }
+    const off = new Set(); // shelves out of sight need no closer look
+    for (const el of main.querySelectorAll("section")) { const r = el.getBoundingClientRect(); if (r.bottom < box.top || r.top > box.bottom) off.add(el); }
+    for (const el of main.querySelectorAll("img, button, input, [role='button'], .view-homeShortcutsGrid-shortcut, .main-card-card, [data-encore-id='card']")) { if (off.has(el.closest("section"))) continue; const r = el.getBoundingClientRect(); if (r.height < box.height * 0.8) add(r, r); }
     for (const el of main.querySelectorAll("[role='row']")) { const r = el.getBoundingClientRect(); add(r, r, 0.055); } // the gaps in a table are the last resort
-    const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => n.nodeType === 3 ? NodeFilter.FILTER_ACCEPT : off.has(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP);
     for (let n; (n = texts.nextNode());) {
       if (!n.data.trim() || !n.parentElement) continue;
       const clip = n.parentElement.getBoundingClientRect();
@@ -214,7 +218,8 @@ function skyeInk() {
     const el = document.createElement("div"), ink = document.createElement("span");
     el.className = "skye-ink-line";
     page.append(el);
-    pen.font = `100px ${getComputedStyle(el).fontFamily}`;
+    if (hand.of !== has("skye-angelic")) hand = { of: has("skye-angelic"), font: getComputedStyle(el).fontFamily };
+    pen.font = `100px ${hand.font}`;
     const base = Math.min(H * 0.125, 104) * (word.text.length < 4 ? 0.86 : 1);
     const spot = skyeInkCore.place({ covered, W, H, wide: pen.measureText(word.text).width, base, prev: last?.i === i - 1 && words[i - 1].line === word.line ? last.spot : null, others: [...page.children, ...ash.children].map((e) => e.spot).filter(Boolean), rand, rtl });
     if (!spot) { el.remove(); return {}; } // no room left between the words still here
@@ -256,7 +261,7 @@ function skyeInk() {
     const path = Spicetify.Platform.History.location?.pathname, now = P.getProgress() + 120; // the pen sets off a touch before the voice
     if (path !== where || performance.now() - scrolled < 250) { where = path; room = null; aside(); }
     if (!words) return;
-    const soon = now + 60, due = words.filter((w) => w.at <= soon && soon < w.gone), rest = performance.now() - scrolled < 250;
+    const soon = now + 60, due = words.filter((w) => w.at <= soon && soon < w.gone), rest = performance.now() - scrolled < 250 || (!room && performance.now() - handled < 150);
     for (const [word, on] of shown) {
       if (!due.includes(word)) { shown.delete(word); leave(on, soon >= word.gone && soon - word.gone < 700); }
       else if (on.tip && now - word.at > on.end) { on.tip.remove(); on.tip = null; } // by the song's clock: a background window may not run animations

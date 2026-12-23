@@ -211,19 +211,60 @@ const pickColour = (px) => {
   // moving pointer down to 6 fps. React takes every hover from mouseover/mouseout, so those two are held back here and
   // sent on as one step. Presses, drags, menus and leaving the window go through at once; CSS :hover is not involved.
   const SETTLE = 110, FLOATING = "[data-tippy-root], #context-menu, [role='menu'], [role='dialog'], [data-testid='dialog-root']";
-  let trail = [], at = null, spot = null, settling = 0, sending = false;
+  let trail = [], at = null, spot = null, settling = 0, sending = false, moved = 0;
+  // Even one of Spotify's tooltips means about eight page layouts, a 100 ms stall. So the plain ones are not opened at all:
+  // one label of our own, moved from place to place, says the same. Which elements have one, and its words, React knows.
+  const tip = document.createElement("div"), tipText = document.createTextNode("");
+  tip.id = "skye-tip"; tip.className = "main-contextMenu-tippy"; tip.setAttribute("aria-hidden", "true"); tip.append(tipText); document.body.append(tip);
+  let tipTimer = 0;
+  const hideTip = () => { clearTimeout(tipTimer); tip.classList.remove("on"); };
+  const showTip = (el, words, side) => {
+    if (!el.isConnected) return;
+    const b = el.getBoundingClientRect(), x = b.left + b.width / 2, beside = side.startsWith("right"), below = side.startsWith("bottom") || b.top < 48;
+    tipText.data = words;
+    // near an edge it lines up with that edge, so its own width never has to be measured
+    const across = x < 160 ? [Math.max(8, b.left), "0"] : x > innerWidth - 160 ? [Math.min(innerWidth - 8, b.right), "-100%"] : [x, "-50%"];
+    tip.style.transform = beside ? `translate(${b.right + 10}px, ${b.top + b.height / 2}px) translateY(-50%)`
+      : `translate(${across[0]}px, ${below ? b.bottom + 10 : b.top - 10}px) translate(${across[1]}, ${below ? "0" : "-100%"})`;
+    tip.classList.add("on");
+  };
+  /** the plain tooltip Spotify hangs on this element, if it has one */
+  const tooltipOf = (el) => {
+    let f = el[Object.keys(el).find((k) => k.startsWith("__reactFiber$"))]?.return;
+    for (; f && !(f.stateNode instanceof Element); f = f.return) {
+      const p = f.memoizedProps;
+      if (p?.trigger !== "hover-or-focus" || p.interactive !== false || !p.menu) continue;
+      const words = p.menu.props?.children?.props?.children;
+      return typeof words === "string" ? { words: el.getAttribute("aria-label") || words, side: p.placement ?? "top", own: p.children?.props?.onMouseEnter } : null;
+    }
+    return null;
+  };
   const tell = () => {
-    clearTimeout(settling); settling = 0;
+    clearTimeout(settling); settling = 0; hideTip();
     if (at && !at.isConnected) at = document.elementFromPoint(spot.clientX, spot.clientY);
     // what was hovered may be gone (play turns into pause): its nearest parent still there is what the pointer leaves
     const from = trail.find((n) => n.isConnected) ?? null, to = at, shared = { bubbles: true, cancelable: true, view: window, ...spot };
     if (from === to) return;
     trail = []; for (let n = to; n?.nodeType === 1; n = n.parentNode) trail.push(n);
     sending = true;
+    const muted = []; // React reads its handlers from these props while the event runs; they are put back right after
+    for (let el = to; el?.nodeType === 1 && !el.contains(from); el = el.parentNode) {
+      const props = el[Object.keys(el).find((k) => k.startsWith("__reactProps$"))], t = props?.onMouseEnter && !Object.isFrozen(props) && tooltipOf(el);
+      if (!t) continue;
+      muted.push([props, props.onMouseEnter]); props.onMouseEnter = t.own;
+      if (muted.length === 1) tipTimer = setTimeout(showTip, 200, el, t.words, t.side);
+    }
     try {
       from?.dispatchEvent(new MouseEvent("mouseout", { ...shared, relatedTarget: to }));
       to?.dispatchEvent(new MouseEvent("mouseover", { ...shared, relatedTarget: from }));
-    } finally { sending = false; }
+    } finally { sending = false; for (const [props, was] of muted) props.onMouseEnter = was; }
+  };
+  // a stall must not pass for a rest: the moves that waited behind it arrive before the next frame, so look again then
+  const settled = () => {
+    const left = SETTLE - (performance.now() - moved);
+    if (left > 4) return void (settling = setTimeout(settled, left));
+    const mine = settling;
+    requestAnimationFrame(() => { if (settling !== mine) return; if (performance.now() - moved < SETTLE) settled(); else tell(); });
   };
   const hover = (e) => {
     if (sending) return;
@@ -233,10 +274,12 @@ const pickColour = (px) => {
     if (to === at && settling) return;
     at = to;
     if (!to || e.buttons || to.closest?.(FLOATING) || trail[0]?.closest?.(FLOATING)) return tell();
-    clearTimeout(settling); settling = setTimeout(tell, SETTLE);
+    clearTimeout(settling); hideTip(); settling = setTimeout(settled, SETTLE);
   };
   for (const type of ["mouseover", "mouseout"]) addEventListener(type, hover, true);
-  addEventListener("pointerdown", () => { if (settling) tell(); }, true);
+  addEventListener("pointermove", () => { moved = performance.now(); }, { capture: true, passive: true });
+  addEventListener("pointerdown", () => { if (settling) tell(); hideTip(); }, true);
+  for (const type of ["wheel", "blur"]) addEventListener(type, hideTip, { passive: true });
 
   // ---- backdrop drift + liquid glass ----
   // One WebGL canvas behind the interface redraws the backdrop, bent, inside every piece of glass. A CSS

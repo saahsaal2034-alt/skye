@@ -1,4 +1,4 @@
-// Skye tap-to-sync: paste plain lyrics, play the song, tap a key on each line -> synced lyrics
+// Skye tap-to-sync: the words are looked up (or pasted), the song plays, Space on each line -> synced lyrics
 // saved into Lyrics Plus's local store (and copyable as a standard .lrc file).
 // Pure helpers first (no Spotify needed), so they can be tested outside the app.
 const SkyeSyncCore = (() => {
@@ -10,6 +10,12 @@ const SkyeSyncCore = (() => {
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter((l) => l && !/^\[[^\]]*\]$/.test(l));
+  }
+
+  // what Lyrics Plus holds for a song -> plain text
+  function wordsOf(found) {
+    const text = (found?.unsynced ?? found?.synced)?.map((l) => (typeof l.text === "string" ? l.text : "")).join("\n") ?? "";
+    return splitLines(text).filter((l) => l !== "♪").join("\n");
   }
 
   // raw tap time (player position when the key was pressed) -> line start time
@@ -46,13 +52,14 @@ const SkyeSyncCore = (() => {
     };
   }
 
-  return { REACTION_MS, splitLines, stampFor, fmt, monotonic, toLRC, toLyricsPlus };
+  return { REACTION_MS, splitLines, wordsOf, stampFor, fmt, monotonic, toLRC, toLyricsPlus };
 })();
 if (typeof module !== "undefined") module.exports = SkyeSyncCore;
 
 (function skyeSync() {
   if (typeof window === "undefined") return; // loaded by the test runner
-  if (!window.Spicetify?.Player?.getProgress || !Spicetify.Topbar?.Button || !document.body) {
+  // origin: Spicetify swaps Player for a new object while starting, and only the new one (which has origin) learns what is playing
+  if (!window.Spicetify?.Player?.origin?._state || !Spicetify.Topbar?.Button || !document.body) {
     setTimeout(skyeSync, 400);
     return;
   }
@@ -70,7 +77,8 @@ if (typeof module !== "undefined") module.exports = SkyeSyncCore;
   const toast = (msg, err) => Spicetify.showNotification?.(msg, !!err);
 
   let root = null;
-  let state = null; // { uri, title, artist, lines, stamps, phase }
+  let state = null; // { uri, item, title, artist, text, lines, stamps, saved, phase: "ready" | "sync" | "done" }
+  const drafts = {}; // uri -> words typed or pasted, kept until Spotify closes
 
   function close() {
     window.removeEventListener("keydown", onKey, true);
@@ -82,15 +90,17 @@ if (typeof module !== "undefined") module.exports = SkyeSyncCore;
 
   function open() {
     if (root) return close();
-    const item = P.data?.item;
+    const item = P.data?.item ?? P.origin._state?.item;
     if (!item?.uri) return toast("Play a song first, then open the lyric sync maker.", true);
     state = {
       uri: item.uri,
+      item,
       title: item.name || item.metadata?.title || "",
       artist: (item.artists || []).map((a) => a.name).join(", ") || item.metadata?.artist_name || "",
+      text: drafts[item.uri] ?? C.wordsOf(window.skyeFoundLyrics?.(item.uri)),
       lines: [],
       stamps: [],
-      phase: "paste",
+      phase: "ready",
     };
     root = el("div");
     root.id = "skye-sync";
@@ -99,14 +109,36 @@ if (typeof module !== "undefined") module.exports = SkyeSyncCore;
     document.body.append(root);
     window.addEventListener("keydown", onKey, true);
     P.addEventListener("songchange", onSongChange);
+    if (!state.text) look(state);
+    render();
+  }
+
+  // Lyrics Plus hasn't shown this song yet: ask Spotify, then LRCLIB
+  async function look(mine) {
+    mine.looking = true;
+    let text = "";
+    try {
+      const { lyrics } = await Spicetify.CosmosAsync.get(`https://spclient.wg.spotify.com/color-lyrics/v2/track/${mine.uri.split(":")[2]}?format=json&vocalRemoval=false&market=from_token`);
+      text = C.wordsOf({ unsynced: lyrics?.lines?.map((l) => ({ text: l.words })) });
+    } catch { /* most songs without lyrics end up here */ }
+    if (!text) try {
+      const long = P.getDuration() / 1000;
+      const res = await fetch(`https://lrclib.net/api/search?track_name=${encodeURIComponent(mine.title)}&artist_name=${encodeURIComponent(mine.item.artists?.[0]?.name || mine.artist)}`);
+      const best = res.ok && (await res.json()).find((c) => c.plainLyrics && Math.abs(c.duration - long) <= 5);
+      if (best) text = C.wordsOf({ unsynced: C.splitLines(best.plainLyrics).map((t) => ({ text: t })) });
+    } catch { /* offline: the words can still be pasted */ }
+    mine.looking = false;
+    if (state !== mine || mine.phase !== "ready") return;
+    mine.text ||= text; // never over words typed meanwhile
     render();
   }
 
   function onSongChange() {
-    if (state && state.phase === "sync" && P.data?.item?.uri !== state.uri) {
-      toast("Song changed, so syncing stopped. Your taps were not saved.", true);
-      close();
-    }
+    if (!state || state.phase === "done" || P.data?.item?.uri === state.uri) return;
+    const syncing = state.phase === "sync";
+    close();
+    if (syncing) toast("The song changed before the last line, so nothing was saved. Your words are kept.", true);
+    else open(); // follow along to the new song
   }
 
   function header() {
@@ -124,46 +156,49 @@ if (typeof module !== "undefined") module.exports = SkyeSyncCore;
     return b;
   };
 
+  function start() {
+    state.lines = C.splitLines(state.text);
+    if (!state.lines.length) return;
+    state.stamps = [];
+    state.phase = "sync";
+    P.seek(0);
+    if (!P.isPlaying()) P.play();
+    render();
+  }
+
   function render() {
     root.replaceChildren(header());
     const body = el("div", "skye-sync-body");
+    const row = el("div", "skye-sync-row");
     root.append(body);
 
-    if (state.phase === "paste") {
-      body.append(el("p", "skye-sync-hint",
-        "Paste the lyrics you have, one line per lyric line. Blank lines and [Chorus]-style labels are skipped. " +
-        "Then the song restarts and you tap Space or Enter as each line begins."));
+    if (state.phase === "ready") {
+      const mine = state, had = !!state.text;
+      body.append(el("p", "skye-sync-hint", state.looking ? "Looking for the words…"
+        : had ? "Press Start and the song plays from the top. Press Space each time a new line starts."
+          : "No words found for this song. Paste them here, then press Start."));
       const ta = el("textarea", "skye-sync-text");
-      ta.placeholder = "Paste lyrics here…";
-      ta.value = state.lines.join("\n");
-      body.append(ta);
-      const row = el("div", "skye-sync-row");
+      ta.setAttribute("aria-label", "Words of the song, one line each");
+      ta.placeholder = "Paste the words here";
+      ta.value = state.text;
       const count = el("span", "skye-sync-count", "");
-      const start = btn("Start syncing", "primary", () => {
-        state.lines = C.splitLines(ta.value);
-        if (!state.lines.length) return;
-        state.stamps = [];
-        state.phase = "sync";
-        P.seek(0);
-        if (!P.isPlaying()) P.play();
-        render();
-      });
+      const go = btn("Start", "primary", start);
       const update = () => {
         const n = C.splitLines(ta.value).length;
-        count.textContent = n ? `${n} lines` : "";
-        start.disabled = !n;
+        count.textContent = n ? `${n} ${n === 1 ? "line" : "lines"}` : "";
+        go.disabled = !n;
       };
-      ta.oninput = update;
+      ta.oninput = () => { mine.text = drafts[mine.uri] = ta.value; update(); };
       update();
-      row.append(count, btn("Cancel", "", close), start);
-      body.append(row);
-      setTimeout(() => ta.focus(), 0);
+      row.append(count, go);
+      body.append(ta, row);
+      (had ? go : ta).focus();
       return;
     }
 
     if (state.phase === "sync") {
       const i = state.stamps.length;
-      body.append(el("p", "skye-sync-hint", "Space / Enter: line starts now · Backspace: undo and rewind · Esc: cancel"));
+      body.append(el("p", "skye-sync-hint", "Press Space when you hear the big line start."));
       const stage = el("div", "skye-sync-stage");
       stage.append(
         el("div", "skye-sync-line prev", state.lines[i - 1] ?? ""),
@@ -171,66 +206,57 @@ if (typeof module !== "undefined") module.exports = SkyeSyncCore;
         el("div", "skye-sync-line next", state.lines[i + 1] ?? ""),
         el("div", "skye-sync-line next2", state.lines[i + 2] ?? ""),
       );
-      body.append(stage);
+      stage.onclick = tap;
       const bar = el("div", "skye-sync-progress");
       const fill = el("div", "skye-sync-progress-fill");
       fill.style.transform = `scaleX(${i / state.lines.length})`;
       bar.append(fill);
-      const row = el("div", "skye-sync-row");
-      row.append(el("span", "skye-sync-count", `${i} / ${state.lines.length}`),
-        btn("Undo", "", undo), btn("Tap", "primary", tap));
-      body.append(bar, row);
+      const back = btn("Go back a line", "", undo);
+      back.title = "Backspace";
+      back.disabled = !i;
+      row.append(el("span", "skye-sync-count", `${i} of ${state.lines.length}`), back, btn("Space", "primary", tap));
+      body.append(stage, bar, row);
       return;
     }
 
-    // review
-    body.append(el("p", "skye-sync-hint", "All lines stamped. Check the times, then save."));
-    const list = el("div", "skye-sync-review");
-    const st = C.monotonic(state.stamps);
-    state.lines.forEach((l, i) => {
-      const r = el("div", "skye-sync-review-row");
-      r.append(el("span", "skye-sync-time", C.fmt(st[i])), el("span", "", l));
-      list.append(r);
-    });
-    body.append(list);
-    const row = el("div", "skye-sync-row");
-    row.append(
-      btn("Redo", "", () => { state.stamps = []; state.phase = "sync"; P.seek(0); if (!P.isPlaying()) P.play(); render(); }),
-      btn("Copy .lrc", "", copy),
-      btn("Save", "primary", save),
-    );
+    body.append(el("p", "skye-sync-hint", state.saved ? "Done. Your synced lyrics are saved for this song." : "The lyrics couldn't be saved. Your timing is still here, so try again."));
+    row.append(btn("Copy .lrc", "", copy), btn("Do it again", "", start),
+      state.saved ? btn("Show lyrics", "primary", show) : btn("Try again", "primary", () => { save(); render(); }));
     body.append(row);
+    row.lastChild.focus();
   }
 
   function tap() {
     if (state?.phase !== "sync") return;
     state.stamps.push(C.stampFor(P.getProgress()));
-    if (state.stamps.length >= state.lines.length) state.phase = "review";
+    if (state.stamps.length >= state.lines.length) { save(); state.phase = "done"; }
     render();
   }
 
   function undo() {
     if (state?.phase !== "sync" || !state.stamps.length) return;
     state.stamps.pop();
-    const back = state.stamps.length ? state.stamps[state.stamps.length - 1] : 0;
-    // a little before the last kept line; Spicetify reads an exact 1 as "100%", so never pass 1
-    const to = Math.max(0, back - 2000);
-    P.seek(to === 1 ? 2 : to);
+    P.seek(Math.max(0, (state.stamps.at(-1) ?? 0) - 2000)); // a little before the last kept line
     render();
   }
 
   function save() {
-    let all = {};
-    try { all = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { all = {}; }
-    all[state.uri] = C.toLyricsPlus(state.lines, state.stamps);
     try {
+      const all = JSON.parse(localStorage.getItem(STORE)) || {};
+      all[state.uri] = C.toLyricsPlus(state.lines, state.stamps);
       localStorage.setItem(STORE, JSON.stringify(all));
+      state.saved = true;
+      window.dispatchEvent(new Event("skye-lyrics-saved"));
     } catch (e) {
-      return toast(`Couldn't save: ${e?.message || e}`, true);
+      console.error("[skye] lyrics not saved", e);
+      state.saved = false;
     }
-    window.dispatchEvent(new Event("skye-lyrics-saved"));
-    toast("Synced lyrics saved. Open Lyrics Plus to see them.");
+  }
+
+  function show() {
     close();
+    const h = Spicetify.Platform.History;
+    if (h.location.pathname !== "/lyrics-plus") h.push("/lyrics-plus");
   }
 
   async function copy() {
@@ -247,11 +273,11 @@ if (typeof module !== "undefined") module.exports = SkyeSyncCore;
     if (!state) return;
     if (e.key === "Escape") {
       e.preventDefault(); e.stopPropagation();
-      // during syncing, Esc goes back to the pasted text (taps dropped) instead of closing everything
-      if (state.phase === "sync") { state.stamps = []; state.phase = "paste"; return render(); }
+      // during syncing, Esc goes back to the words (taps dropped) instead of closing everything
+      if (state.phase === "sync") { state.stamps = []; state.phase = "ready"; return render(); }
       return close();
     }
-    if (state.phase !== "sync") return; // paste/review: let typing and buttons work normally
+    if (state.phase !== "sync") return; // ready/done: let typing and buttons work normally
     if (e.key === " " || e.key === "Enter" || e.key === "ArrowDown") {
       e.preventDefault(); e.stopPropagation(); // keep Space from toggling play/pause
       if (!e.repeat) tap();

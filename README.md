@@ -12,7 +12,7 @@
 **Features Spotify doesn't have**
 - **Star ratings**: hover a song in a list and click a star, use the stars in the player, or right-click > *Rate*. The same star again clears it.
 - **Best-songs queue**: one button in the player fills your queue with your 4 and 5 star songs. Press it again to get your old queue back.
-- **Lyrics maker**: no synced lyrics for a song? Press the quill button in the top bar, paste the words and tap a key on each line. Copy them as .lrc, or save them into Lyrics Plus.
+- **Lyrics maker**: no synced lyrics for a song? Press the quill button in the top bar, press Start, then Space on each line. The words fill in by themselves when they can be found (Spotify, then lrclib.net, which is sent the title and artist), and it saves when you reach the last line.
 
 **The look**
 - **Gothic / Angelic**: the moon or halo button in the top bar changes everything: background, colours, glass and icons. Your choice is remembered.

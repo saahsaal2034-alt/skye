@@ -723,9 +723,6 @@ body.skye-angelic .lyrics-lyricsContainer-LyricsLine-active { text-shadow: 0 0 2
 .skye-sync-line.next2 { font-size: 16px; color: var(--skye-t3); opacity: .6; }
 .skye-sync-progress { height: 3px; border-radius: 2px; background: rgba(var(--skye-fg-rgb), .10); overflow: hidden; }
 .skye-sync-progress-fill { height: 100%; background: var(--skye-accent); transform-origin: left; transition: transform .2s var(--skye-ease); }
-.skye-sync-review { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow: auto; padding-right: 4px; font-family: var(--skye-serif); font-size: 15px; }
-.skye-sync-review-row { display: flex; gap: 14px; }
-.skye-sync-time { color: var(--skye-accent-ink); font: 12px/1.9 var(--skye-ui); font-variant-numeric: tabular-nums; flex: none; }
 
 
 /* ---------- Main-view top strip: Spotify darkens it (60% black) once a page scrolls ---------- */
@@ -3046,12 +3043,11 @@ body.skye-angelic { --pop-edge: inset 0 1px 0 #fffdf7, inset 0 0 0 1px rgba(156,
 .skye-sync-text::placeholder { color: var(--skye-t2); }
 .skye-sync-text:focus { border-color: var(--skye-accent-ink); }
 .skye-sync-stage { align-items: flex-start; gap: 12px; padding: 20px 0 12px; background: none; border-radius: 0; text-align: left; font-weight: 600; }
+.skye-sync-stage { cursor: pointer; user-select: none; }
 .skye-sync-line.prev { font-size: 21px; }
 .skye-sync-line.now { font-size: 44px; line-height: 1.1; font-weight: 700; text-shadow: 0 0 6px var(--skye-glow-near), 0 0 28px var(--skye-glow-far); text-wrap: balance; }
 .skye-sync-line.next { font-size: 25px; }
 .skye-sync-line.next2 { font-size: 21px; }
-.skye-sync-review { gap: 6px; font-size: 19px; }
-.skye-sync-time { font-size: 13px; line-height: 28px; }
 .skye-sync-count { font-size: 14px; }
 .skye-sync-btn { min-height: 42px; padding: 0 20px; border-radius: 13px; font-size: 14px; background: rgba(var(--skye-fg-rgb), .09); box-shadow: none; }
 .skye-sync-btn:hover { background: rgba(var(--skye-fg-rgb), .16); }
@@ -3355,6 +3351,26 @@ body:not(.skye-playing) .skye-sung > span::after { animation-play-state: paused;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
+
+/* the one label skye.js moves about in place of Spotify's own tooltips */
+#skye-tip {
+  position: fixed; inset: 0 auto auto 0; z-index: 9999; max-inline-size: 300px; inline-size: max-content;
+  pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s, visibility .12s;
+}
+#skye-tip.on { opacity: 1; visibility: visible; }
+
+/* What zooms on hover rests at exactly 1: going from no zoom to some zoom makes the browser lay the whole page out again (12-28 ms each time) */
+:where(.skye-stars button, [data-encore-id="buttonPrimary"], [data-encore-id="buttonSecondary"], [data-encore-id="buttonTertiary"],
+  .player-controls__buttons button, .main-genericButton-button, .main-actionButtons-button, .x-sortBox-sortDropdown, .main-nowPlayingView-openQueue,
+  .main-globalNav-searchInputContainer, .main-yourLibraryX-listItem [data-encore-id="listRow"], .Root__right-sidebar [data-encore-id="listRow"],
+  .main-contextMenu-menuItemButton, [data-encore-id="menuRow"], .view-homeShortcutsGrid-shortcut, .Root__main-view [data-skye-tile],
+  .main-trackList-trackListRow, .main-card-card, .main-card-cardContainer, .main-card-cardContainer .main-playButton-PlayButton, .main-entityHeader-image,
+  .Root__now-playing-bar .main-coverSlotCollapsed-container) { scale: 1; }
+
+/* What lies further down Home sleeps until it comes near: Spotify restyles everything inside whatever the pointer enters, 4,700 pieces on Home.
+   The heights are what they measure, so the page keeps its length. */
+[data-testid="home-page"] section[data-shelf="carousel"] { content-visibility: auto; contain-intrinsic-size: auto 270px; overflow-clip-margin: 40px; }
+[data-testid="home-page"] section[data-shelf="shelf"] > .main-shelf-shelfGrid > div { content-visibility: auto; contain-intrinsic-size: auto 644px; overflow-clip-margin: 20px; }
 
 /* ---------- Animations off: profile menu > "Skye animations" ---------- */
 body.skye-still:not(#_):not(#_), body.skye-still:not(#_):not(#_) *, body.skye-still:not(#_):not(#_) *::before, body.skye-still:not(#_):not(#_) *::after { transition: none !important; animation: none !important; }

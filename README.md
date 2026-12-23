@@ -14,7 +14,9 @@ A Spicetify theme with two worlds, one click apart: a **Gothic** cathedral night
 - Three accent colours: `skye` (silver), `ember` (crimson), `violet-night` (violet).
 
 ## Install
-**Marketplace:** open Marketplace in Spotify > Themes > search for *Skye* > Install, and let Spotify reload.
+**Marketplace:** open Marketplace in Spotify > Themes, set *Sort by* to **Newest**, search for *Skye*, press Install and let Spotify reload.
+
+(The search box only looks through the themes loaded so far. If Skye is missing, scroll down to load more.)
 
 It needs [Spicetify](https://spicetify.app) with Marketplace, and the Spotify desktop app. Don't install the three `skye*.js` files separately as well: the theme already loads them.
 

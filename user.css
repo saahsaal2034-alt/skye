@@ -1975,6 +1975,7 @@ body.skye-angelic .skye-toggle { color: #5c4213 !important; }
 .skye-stars { display: flex; flex: none; margin-inline-start: 10px; }
 .skye-stars[hidden] { display: none; }
 .main-nowPlayingBar-left { display: flex; align-items: center; }
+#skye-stars { order: 1; }   /* stay last even when Spotify rebuilds the cover after them */
 .main-nowPlayingBar-left > :not(#skye-stars) { flex: 0 1 auto; min-width: 0; }
 @container now-playing-bar-left-container (max-width: 290px) { #skye-stars { display: none; } }   /* narrow window: the song's name comes first */
 .skye-stars button { background: none; border: 0; padding: 6px 1.5px; cursor: pointer; line-height: 0; transition: scale .28s var(--skye-bounce); }

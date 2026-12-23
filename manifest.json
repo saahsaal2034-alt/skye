@@ -1,6 +1,6 @@
 {
   "name": "Skye",
-  "description": "Gothic cathedral and angelic sky, one click apart. Liquid glass, star ratings and a best-songs queue.",
+  "description": "A dark castle or an ivory sky. One button switches between them.",
   "preview": "preview.png",
   "readme": "README.md",
   "usercss": "user.css",
@@ -19,8 +19,6 @@
   "tags": [
     "dark",
     "light",
-    "glass",
-    "gothic",
-    "ratings"
+    "gothic"
   ]
 }

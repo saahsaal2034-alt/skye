@@ -163,7 +163,8 @@ function skyeRate() {
   });
   const place = () => { // Spotify rebuilds the player bar now and then
     const left = document.querySelector(".main-nowPlayingBar-left");
-    if (left && bar.parentElement !== left) { left.append(bar); paint(); }
+    if (left && bar.parentElement !== left) left.append(bar);
+    showBar(); // a song already loaded at start sends no songchange
     badges();
     if (pick5.isConnected) showPick(); // Spotify may reuse the row for another song
   };

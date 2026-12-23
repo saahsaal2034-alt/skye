@@ -17,6 +17,7 @@
 **The look**
 - **Gothic / Angelic**: the moon or halo button in the top bar changes everything: background, colours, glass and icons. Your choice is remembered.
 - **Lit by the song**: in Gothic, the castle, the glass and the buttons take the colour of the cover that is playing. Off switch: profile menu > *Song colours*.
+- **Handwritten lyrics**: press the pen in the player and the song writes itself across Home and your playlists (songs with synced lyrics; if Spotify has none, the title and artist are sent to lrclib.net). Uses Windows' Ink Free font.
 - **Lyrics screen**: a cover card with controls beside large lyrics (needs Lyrics Plus, which comes with Spicetify).
 - **Liquid glass**: buttons, cards and song rows really bend the picture behind them, and the hover glides from song to song.
 - **A living background**: it drifts slowly and follows your mouse a little.

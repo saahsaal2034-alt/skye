@@ -115,7 +115,7 @@ const pickColour = (px) => {
     }).register();
   } catch (e) { console.warn("[skye] no colour switch", e); } });
   // ---- menus fade out: they are removed at once, so leave a copy where they stood ----
-  const POPUP = ".main-contextMenu-menu, [data-encore-id='popover']";
+  const POPUP = ".main-contextMenu-menu, .yp9K_GG6MgsoxKPtPMPE, [data-encore-id='popover']";
   const spots = new WeakMap();
   const popupsIn = (n) => n.nodeType !== 1 ? [] : [...(n.matches(POPUP) ? [n] : []), ...n.querySelectorAll(POPUP)];
   new MutationObserver((records) => {
@@ -209,12 +209,8 @@ const pickColour = (px) => {
   // ---- backdrop drift + liquid glass ----
   // One WebGL canvas behind the interface redraws the backdrop, bent, inside every piece of glass. A CSS
   // backdrop-filter per piece did the same job but cost more than half the frame rate in Spotify.
-  const SHELF = "[data-testid='home-page'] section[data-shelf]";
-  const GLASS = ".Root__globalNav .main-globalNav-navLink, .Root__globalNav .main-topBar-searchBar, .main-actionButtons-button," +
-    ".main-userWidget-box, .main-nowPlayingBar-container, .main-actionBar-ActionBarRow, .main-nowPlayingView-section:not(.main-nowPlayingView-musicVideo)," +
-    ".main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed)," +
-    "#skye-now, .view-homeShortcutsGrid-shortcut, .x-sortBox-sortDropdown, .x-filterBox-expandButton," +
-    "[data-testid='playlist-toolbar'] [class*='button-primary__inner'], .main-yourLibraryX-listItem[aria-selected='true'] [data-encore-id='listRow']," + SHELF;
+  const GLASS = ".Root__globalNav .main-globalNav-searchContainer, .main-nowPlayingBar-container," + // few, large sheets
+    ".main-yourLibraryX-listItem[aria-selected='true'] [data-encore-id='listRow']";
   const HOT = ".main-trackList-trackListRow, .main-card-cardContainer, .main-yourLibraryX-listItem [data-encore-id='listRow']"; // glass only while hovered
   const PANEL = ".Root__main-view, .Root__right-sidebar, .Root__nav-bar"; // scrolled glass must not leave its panel
   const ROOM = 28; // #skye-bg is this much larger than the window on each side
@@ -302,7 +298,7 @@ const pickColour = (px) => {
     }
     return c;
   };
-  const pieces = new Map(); // element -> { r: corner radius, panel, shelf, hover: 0..1 }
+  const pieces = new Map(); // element -> { r: corner radius, panel, hover: 0..1 }
   let gl = null, u = {}, baked = false, drawn = "";
   const startGl = () => {
     baked = false;
@@ -370,10 +366,10 @@ const pickColour = (px) => {
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); gl = null; });
   canvas.addEventListener("webglcontextrestored", () => { startGl(); bake(); });
 
-  const radius = (el, part) => parseFloat(getComputedStyle(el, part).borderTopLeftRadius) || 0;
+  const radius = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
   const measure = (el) => {
-    const shelf = el.matches(SHELF), r = radius(el, shelf ? "::before" : null), old = pieces.get(el);
-    if (old) old.r = r; else pieces.set(el, { r, panel: el.closest(PANEL), shelf, hover: 0 });
+    const r = radius(el), old = pieces.get(el);
+    if (old) old.r = r; else pieces.set(el, { r, panel: el.closest(PANEL), hover: 0 });
   };
   const findGlass = () => {
     const now = new Set(document.querySelectorAll(GLASS));
@@ -436,7 +432,6 @@ const pickColour = (px) => {
       let { left, top, width, height } = el.getBoundingClientRect();
       if (moving) { const [l, t, r, b] = glide.off; left += l; top += t; width += r - l; height += b - t; }
       if (width < 8 || height < 8) return;
-      if (g.shelf) { left -= 14; top -= 14; width += 28; height += 24; } // its ::before tray
       let c = null;
       if (g.panel) { c = panels.get(g.panel); if (!c) panels.set(g.panel, c = g.panel.getBoundingClientRect()); }
       const x0 = c ? c.left : 0, y0 = c ? c.top : 0, x1 = c ? c.right : W, y1 = c ? c.bottom : H;
@@ -544,6 +539,11 @@ const pickColour = (px) => {
   ];
   const LYRICS = ".lyrics-lyricsContainer-LyricsContainer";
   const label = (root) => { for (const [sel, name] of LABELS) each(root, sel, (el) => el.setAttribute(name, "")); };
+  // the playing row in the library. A :has() rule did this at twice the cost of scrolling the list
+  setInterval(() => {
+    if (!document.hidden) for (const row of document.querySelectorAll(".main-yourLibraryX-listItem"))
+      row.toggleAttribute("data-skye-on", !!row.querySelector("[data-encore-id='listRowTitle'].encore-internal-color-text-bright-accent"));
+  }, 1000);
   // entrance order of cards and rows: the place of their slot among its neighbours, 0-7
   const place = (el) => { let n = 0; while (n < 7 && (el = el?.previousElementSibling)) n++; return n; };
   const cascade = (root) => each(root, ".main-card-card, .main-card-cardContainer, .main-trackList-trackListRow", (el) => {

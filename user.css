@@ -1728,13 +1728,6 @@ body.skye-angelic [aria-selected="true"] > .main-trackList-trackListRow { backgr
 }
 .main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-imageContainer .main-entityHeader-image { width: 100% !important; height: 100% !important; }
 .main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-headerText { justify-content: center !important; padding-block: 0 !important; gap: 6px; }
-/* Spotify sizes the title in JS to fill the row (up to 96px), which is what made this page top-heavy */
-.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-title:not(_),
-.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-titleInner:not(_),
-.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) :is(.main-entityHeader-title h1, [data-testid="entityTitle"] h1) {
-  font-size: clamp(34px, 4.6cqi, 60px) !important;
-  line-height: 1.08 !important;
-}
 .main-entityHeader-metaData { margin-top: 6px; }
 /* Spotify's decoration for "mixed" playlists: a lens flare on the cover and a green ring around play */
 img[src*="lens-flare"], .main-actionBar-ActionBarPlayButtonContainer > [aria-hidden="true"] { display: none !important; }
@@ -2299,6 +2292,794 @@ body.skye-lit #skye-now button[data-do="play"]:hover, body:not(.skye-angelic) #s
 @container skye-lyrics (max-width: 760px) {   /* no room for both: the words win */
   #skye-now { display: none; }
   .lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) > :is(.lyrics-lyricsContainer-SyncedLyricsPage, .lyrics-lyricsContainer-UnsyncedLyricsPage, .lyrics-lyricsContainer-LyricsUnavailablePage) { margin-left: 0; }
+}
+
+/* ==========================================================================
+   01 PLAYER + TOP BAR: the console
+   Compact player (54px, its own markup) is left alone: rules hang on .main-nowPlayingBar-nowPlayingBar,
+   which only the full player has.
+   ========================================================================== */
+
+/* ---------- Height: 72 -> 84. The grid row is auto, so the panels give way; Spotify's own maths reads the variable ---------- */
+.Root__top-container:not(.uT_n2NSACBa3ycrNbpaI) { --now-playing-bar-height: 84px; }
+.main-nowPlayingBar-nowPlayingBar,
+.RgDSkGVKeiIGEZLtWcYj.iqDs_hHk_c_acK8v1eB6:not(.UF7hYcOdynYRH7FlZdqU) { height: 84px; }
+
+/* ---------- Dock: one dark sheet, its ends in line with the panels above ---------- */
+.Root__now-playing-bar .main-nowPlayingBar-container {
+  max-width: none;
+  background: rgba(var(--skye-bg-rgb), .46) !important;
+}
+.main-nowPlayingBar-nowPlayingBar { padding-inline-end: 0; }
+.main-nowPlayingBar-nowPlayingBar > .main-nowPlayingBar-left { width: 34%; }
+.main-nowPlayingBar-nowPlayingBar > .main-nowPlayingBar-center { width: 32%; }
+.main-nowPlayingBar-nowPlayingBar > .main-nowPlayingBar-right { box-sizing: border-box; width: 34%; padding-inline-end: 16px; }   /* same as the left, so play sits under the search box */
+
+/* ---------- Cover: 68, 8px from three sides. Only the picture is drained now, so the stars keep the song's full colour ---------- */
+.main-nowPlayingBar-left .main-coverSlotCollapsed-container { filter: saturate(var(--skye-art)); }
+.main-nowPlayingBar-left:hover .main-coverSlotCollapsed-container { filter: none; }
+.main-nowPlayingBar-left { filter: none; --video-player-npb-width: 121px; --video-player-npb-height: 68px; }
+.main-nowPlayingBar-left .main-coverSlotCollapsed-container { border-radius: 16px; margin-inline-end: 0; }
+.main-nowPlayingBar-left .main-coverSlotCollapsed-container .cover-art { width: 68px !important; height: 68px !important; }
+.main-nowPlayingBar-left .main-coverSlotCollapsed-container.main-coverSlotCollapsed-container img { border-radius: 16px !important; }
+
+/* ---------- Song and artist ---------- */
+.main-nowPlayingBar-left .main-nowPlayingWidget-trackInfo { margin-inline: 16px 12px; }
+.main-nowPlayingBar-left :is(.main-nowPlayingWidget-trackInfo, [data-testid="context-item-info-title"]) .encore-text-body-small.encore-text-body-small {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+  letter-spacing: -.005em;
+}
+.main-nowPlayingBar-left .main-nowPlayingWidget-trackInfo .encore-text-marginal.encore-text-marginal { font-size: 13px; line-height: 20px; }
+
+/* ---------- BPM, key and stars: one quiet line after the name ---------- */
+.main-nowPlayingBar-left :is(.Psc6sReKFsPXwnz1kvAR, [data-skye-key], [data-skye-bpm]) {
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 7px !important;
+  border-color: rgba(var(--skye-fg-rgb), .16) !important;
+  background: rgba(var(--skye-fg-rgb), .06) !important;
+  font-size: 12px !important;
+  line-height: 20px !important;
+}
+/* the tempo is plain text; only the key keeps its pill */
+.main-nowPlayingBar-left [data-skye-bpm]:not(_) { padding: 0 !important; border-color: transparent !important; background: none !important; }
+/* narrower windows: the two pills stack, then the stars step out, so the name keeps its room */
+@container now-playing-bar-left-container (max-width: 460px) {
+  .main-nowPlayingBar-left [data-skye-tags][data-skye-tags][data-skye-tags] { flex-direction: column !important; align-items: stretch; gap: 4px; text-align: center; }
+}
+@container now-playing-bar-left-container (max-width: 370px) { #skye-stars { display: none; } }
+
+/* ---------- Transport: the play button is the centre of the bar ---------- */
+.main-nowPlayingBar-nowPlayingBar .player-controls__buttons { align-items: center; margin-block-end: 4px; }
+.main-nowPlayingBar-nowPlayingBar [data-testid="control-button-playpause"][data-testid="control-button-playpause"][data-testid="control-button-playpause"] {
+  background: var(--skye-accent) !important;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), var(--lux-shadow-1) !important;
+}
+.main-nowPlayingBar-nowPlayingBar [data-testid="control-button-playpause"][data-testid="control-button-playpause"] > span { inline-size: 46px; block-size: 46px; }   /* + 2px border = 48 */
+.main-nowPlayingBar-nowPlayingBar [data-testid="control-button-playpause"][data-testid="control-button-playpause"] svg {
+  inline-size: 24px !important;
+  block-size: 24px !important;
+  color: #0c0c0d !important;
+  fill: #0c0c0d !important;
+}
+.main-nowPlayingBar-nowPlayingBar .player-controls__buttons :is([data-testid="control-button-skip-back"], [data-testid="control-button-skip-forward"]):not(_) { color: var(--skye-strong); }
+.main-nowPlayingBar-nowPlayingBar :is([data-testid="control-button-skip-back"], [data-testid="control-button-skip-forward"]):not(_) svg { inline-size: 24px !important; block-size: 24px !important; color: var(--skye-strong) !important; }
+.main-nowPlayingBar-nowPlayingBar :is([data-testid="control-button-shuffle"], [data-testid="control-button-repeat"]) svg { inline-size: 18px; block-size: 18px; }
+
+/* ---------- Progress: a solid 6px line, 8 under the pointer ---------- */
+.main-nowPlayingBar-nowPlayingBar [data-testid="playback-progressbar"] .progress-bar {
+  --progress-bar-height: 8px;
+  --progress-bar-track-transform: scaleY(.75);
+  --bg-color: rgba(var(--skye-fg-rgb), .24) !important;
+}
+.main-nowPlayingBar-nowPlayingBar [data-testid="playback-progressbar"] .x-progressBar-progressBarBg { --bg-color: rgba(var(--skye-fg-rgb), .24) !important; }
+.main-nowPlayingBar-nowPlayingBar :is([data-testid="playback-position"], [data-testid="playback-duration"]):not(_) { font-size: 13px; line-height: 16px; }
+
+/* ---------- Utilities: smaller voice, no well behind the open one (its colour and dot say it) ---------- */
+.main-nowPlayingBar-right .main-genericButton-button,
+.main-nowPlayingBar-right button { color: rgba(var(--skye-fg-rgb), .62); }
+.main-nowPlayingBar-nowPlayingBar .main-genericButton-button[data-active="true"][data-active="true"] { background: none; }
+
+/* ==========================================================================
+   TOP BAR
+   Home and search are one piece of glass, the search container; everything else is a bare icon until pointed at.
+   ========================================================================== */
+.main-globalNav-searchContainer { align-items: center; border-radius: 16px; }
+/* in a narrow window search folds to an icon inside a still-wide container, so no sheet then */
+.Root__globalNav:is(:not(.searchInputCollapsed), .forceExpandSearchInput) .main-globalNav-searchContainer {
+  background: rgba(var(--skye-bg-rgb), .42);
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-fg-rgb), .13);
+}
+.Root__globalNav:is(:not(.searchInputCollapsed), .forceExpandSearchInput) .main-globalNav-searchContainer:hover { background: rgba(var(--skye-bg-rgb), .56); }
+.main-globalNav-searchContainer .main-globalNav-searchInputSection { padding-inline: 0; }
+.main-globalNav-searchContainer .main-globalNav-link-icon { margin-inline-start: 0; }
+
+.Root__globalNav .main-topBar-searchBar.main-topBar-searchBar,
+.Root__globalNav .main-topBar-searchBar.main-topBar-searchBar:hover {
+  background: none !important;
+  box-shadow: none !important;
+}
+.Root__globalNav .main-topBar-searchBar.main-topBar-searchBar:focus { box-shadow: inset 0 0 0 1.5px var(--skye-accent-ink) !important; }
+
+.Root__globalNav .main-globalNav-navLink:not(_),
+.Root__globalNav .main-actionButtons-button:not(_),
+.Root__globalNav .main-userWidget-box:not(_) {
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--skye-t2);
+}
+.Root__globalNav .main-globalNav-navLink:not(_):hover,
+.Root__globalNav .main-actionButtons-button:not(_):hover,
+.Root__globalNav .main-userWidget-box:not(_):is(:hover, [aria-expanded="true"]) {
+  background: rgba(var(--skye-fg-rgb), .10) !important;
+  color: var(--skye-strong);
+}
+
+/* ==========================================================================
+   02 HOME, SEARCH, CARDS, CHIPS, BUTTONS: a hall, not a rack of trays.
+   One hero shelf, then quieter ones. Covers are the colour; everything else is type on the wall.
+   ========================================================================== */
+
+/* ---------- Signature: people stand in a lancet window ----------
+   --skye-lancet cuts the frame, --skye-lancet-in the picture 1.5px inside it, so the frame's own
+   background shows as the rim. Percentages follow the box, so one shape fits 32px to 300px. Square boxes only. */
+:root {
+  --skye-lancet: shape(from 0% calc(100% - 6px), vline to 62%, arc to 50% 0% of 63.44% cw, arc to 100% 62% of 63.44% cw, vline to calc(100% - 6px), arc to calc(100% - 6px) 100% of 6px cw, hline to 6px, arc to 0% calc(100% - 6px) of 6px cw, close);
+  --skye-lancet-in: shape(from 1.5px calc(100% - 6px), vline to 62%, arc to 50% 2.4px of 62.2% cw, arc to calc(100% - 1.5px) 62% of 62.2% cw, vline to calc(100% - 6px), arc to calc(100% - 6px) calc(100% - 1.5px) of 4.5px cw, hline to 6px, arc to 1.5px calc(100% - 6px) of 4.5px cw, close);
+  --skye-lancet-rim: rgba(var(--skye-fg-rgb), .42);
+}
+body.skye-angelic {
+  --skye-lancet: shape(from 0% calc(100% - 6px), vline to 50%, arc to 100% 50% of 50% cw, vline to calc(100% - 6px), arc to calc(100% - 6px) 100% of 6px cw, hline to 6px, arc to 0% calc(100% - 6px) of 6px cw, close);
+  --skye-lancet-in: shape(from 1.5px calc(100% - 6px), vline to 50%, arc to calc(100% - 1.5px) 50% of calc(50% - 1.5px) cw, vline to calc(100% - 6px), arc to calc(100% - 6px) calc(100% - 1.5px) of 4.5px cw, hline to 6px, arc to 1.5px calc(100% - 6px) of 4.5px cw, close);
+  --skye-lancet-rim: rgb(176, 141, 72);
+}
+/* cards and the top result. The play button is the frame's neighbour, so it is never cut */
+.main-cardImage-imageWrapper.main-cardImage-circular.main-cardImage-circular:not(#_),
+.x-entityImage-imageContainer.Ox23IqYUoPmcnKmM88VO {   /* library, search and queue rows; the hashed name is Spotify's "circle" */
+  border-radius: 0;
+  background: var(--skye-lancet-rim) !important;
+  clip-path: var(--skye-lancet);
+}
+.main-cardImage-imageWrapper.main-cardImage-circular > .main-cardImage-circular,
+.x-entityImage-imageContainer.Ox23IqYUoPmcnKmM88VO > * {
+  border-radius: 0 !important;
+  clip-path: var(--skye-lancet-in);
+}
+:is(.main-card-cardContainer, [data-testid="top-result-card"]) .main-cardImage-imageWrapper.main-cardImage-circular::after { content: none; }
+
+/* ---------- Chips: words on the wall; only the chosen one is glass ---------- */
+[data-encore-id="chip"][data-encore-id="chip"]:not([aria-checked="true"], [aria-checked="true"] > *) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+[data-encore-id="chip"][data-encore-id="chip"]:not([aria-checked="true"], [aria-checked="true"] > *):hover { background: rgba(var(--skye-fg-rgb), .09) !important; }
+[data-encore-id="chip"][data-encore-id="chip"][aria-checked="true"] { background: linear-gradient(rgba(var(--skye-fg-rgb), .13) 0 0), var(--skye-solid) !important; }
+[data-encore-id="chip"] > [class*="legacy-chip__inner"] { font-size: 14px; font-weight: 600; }
+
+/* ---------- Buttons: flat glass, neutral rim. The song's colour is kept for play ---------- */
+[data-encore-id="buttonPrimary"] > [class*="button-primary__inner"] {
+  background: rgba(var(--skye-fg-rgb), .17) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-fg-rgb), .34) !important;
+}
+[data-encore-id="buttonPrimary"]:hover > [class*="button-primary__inner"] { background: rgba(var(--skye-fg-rgb), .26) !important; }
+[data-encore-id="buttonSecondary"][data-encore-id="buttonSecondary"] {
+  background: rgba(var(--skye-fg-rgb), .07) !important;
+  border-color: rgba(var(--skye-fg-rgb), .22) !important;   /* its own 1px border is the rim */
+  box-shadow: none !important;
+}
+[data-encore-id="buttonSecondary"][data-encore-id="buttonSecondary"]:hover { background: rgba(var(--skye-fg-rgb), .14) !important; }
+
+/* ---------- Shortcuts: solid, quick, legible ---------- */
+.view-homeShortcutsGrid-shortcuts.view-homeShortcutsGrid-shortcuts { margin-bottom: 0; }
+.view-homeShortcutsGrid-shortcuts .view-homeShortcutsGrid-grid.view-homeShortcutsGrid-grid { --item-height: 56px; grid-gap: 8px; }
+.view-homeShortcutsGrid-shortcut.view-homeShortcutsGrid-shortcut {
+  border-radius: var(--lux-r-art) !important;
+  background: rgba(var(--skye-bg-rgb), .66) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-fg-rgb), .10) !important;
+}
+.view-homeShortcutsGrid-shortcut.view-homeShortcutsGrid-shortcut:is(:hover, :focus-within) { background: linear-gradient(rgba(var(--skye-fg-rgb), .10) 0 0), rgba(var(--skye-bg-rgb), .66) !important; }
+.view-homeShortcutsGrid-imageWrapper { box-shadow: none !important; }
+.view-homeShortcutsGrid-shortcut .view-homeShortcutsGrid-name { font-size: 15px !important; color: var(--skye-strong) !important; }
+
+/* ---------- Shelves: no tray. The row of covers runs out to the panel's edge, as Spotify draws it ---------- */
+.main-gridContainer-homepageContent.main-gridContainer-homepageContent { --shelf-gap-vertical: 40px !important; }
+.Root__main-view [data-testid="home-page"] section[data-shelf] {
+  margin-block: 0;
+  --shelf-carousel-margin-start-mul: -1 !important;
+  --shelf-carousel-margin-end-mul: -1 !important;
+}
+.Root__main-view [data-testid="home-page"] section[data-shelf][data-shelf-notatedge] { --shelf-carousel-margin-start-mul: 0 !important; }
+.Root__main-view [data-testid="home-page"] section[data-shelf]::before { content: none; }
+
+/* every section head in the main view: sentence case, no ornament. Heads outside shelves (Top result, Songs, Browse all) only need this */
+.Root__main-view section h2, .Root__main-view section h2 a { font-size: 30px !important; font-variant: normal; letter-spacing: 0; }
+.Root__main-view section h2::after { content: none; }
+.Root__main-view section:is([data-shelf], [data-shelf-collapsable]) h2 { padding-bottom: 2px; }
+.Root__main-view section:is([data-shelf], [data-shelf-collapsable]) h2,
+.Root__main-view section:is([data-shelf], [data-shelf-collapsable]) h2 a {
+  font-size: 30px !important;
+  letter-spacing: 0;
+}
+.Root__main-view section[data-shelf] > :first-child > [data-encore-id="listRow"] a:not(h2 a),
+.Root__main-view section[data-shelf] > :first-child > [data-encore-id="listRow"] a:not(h2 a) * { font-size: 13px !important; letter-spacing: 0; }
+
+/* ---------- Hero: the first shelf, a full row under the shortcuts. Cover width is a css variable in Spotify too ---------- */
+.Root__main-view [data-testid="home-page"] section:nth-child(1 of section[data-shelf]:not([data-skye-hide])) {
+  order: -1;                 /* the shortcuts are -1 as well and come first in the page */
+  flex: 0 0 100%;
+  min-width: 100%;
+  margin-top: 8px;
+}
+.Root__main-view [data-testid="home-page"] section:nth-child(1 of section[data-shelf]:not([data-skye-hide])) h2,
+.Root__main-view [data-testid="home-page"] section:nth-child(1 of section[data-shelf]:not([data-skye-hide])) h2 a { font-size: 52px !important; line-height: 1.05 !important; letter-spacing: -.01em; }
+.Root__main-view [data-testid="home-page"] section:nth-child(1 of section[data-shelf]:not([data-skye-hide])) h2 { padding-bottom: 16px; }
+.Root__main-view [data-testid="home-page"] section:nth-child(1 of section[data-shelf]:not([data-skye-hide])) h2::after { content: ""; left: -12px; bottom: -8px; }
+.Root__main-view [data-testid="home-page"] section:nth-child(1 of section[data-shelf]:not([data-skye-hide])) .main-card-cardContainer [data-encore-id="cardTitle"] { font-size: 18px !important; }
+/* bigger covers; not for video and two-row shelves, whose items are wide */
+.Root__main-view [data-testid="home-page"] section:nth-child(1 of section[data-shelf]:not([data-skye-hide])):not(.main-gridContainer-homeLowDensityCarouselShelf, .main-gridContainer-homeMusicVideosCarouselShelf, .main-gridContainer-homeWatchFeedCarouselShelf) {
+  --carousel-shelf-element-width: clamp(220px, 25cqi, 320px) !important;
+}
+/* the second shelf takes the place beside "Getting started" that the hero left */
+.Root__main-view [data-testid="home-page"] [data-shelf-collapsable] ~ section:nth-child(2 of section[data-shelf]:not([data-skye-hide])) {
+  flex: 1 1 var(--shelf-collapsable-min-width);
+  min-width: var(--shelf-collapsable-min-width);
+}
+
+/* ---------- Cards: art and caption on one left edge, no frame; the plate only while pointed at ---------- */
+.main-card-cardContainer, .main-card-card { --skye-art: .8; }
+[data-testid="home-page"] section:nth-child(1 of section[data-shelf]:not([data-skye-hide])) .main-card-cardContainer { --skye-art: 1; }
+.Root__main-view .main-card-cardContainer[data-encore-id="card"][data-encore-id="card"] { padding: 12px !important; }
+.main-card-cardContainer[data-encore-id="card"][data-encore-id="card"]:not(:hover, :focus-within)::after { box-shadow: none; }
+.main-card-cardContainer [data-encore-id="cardSubtitle"][data-encore-id="cardSubtitle"] { font-size: 13px !important; }
+
+/* ---------- Getting started: one flat sheet ---------- */
+section[data-shelf-collapsable] [data-skye-tip][data-skye-tip] {
+  background: rgba(var(--skye-bg-rgb), .55) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-fg-rgb), .10);
+}
+section[data-shelf-collapsable] [data-skye-tip-title][data-skye-tip-title][data-skye-tip-title] {
+  font-family: var(--skye-serif) !important;
+  font-size: 34px !important;
+  line-height: 1.1 !important;
+}
+
+/* ---------- Search: category tiles ---------- */
+.Root__main-view [role="listitem"] > a > div[data-skye-tile] {
+  background: rgba(var(--skye-bg-rgb), .62) !important;
+  border-radius: var(--lux-r-art) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-fg-rgb), .10);
+}
+.Root__main-view [role="listitem"] > a:is(:hover, :focus-visible) > div[data-skye-tile] { background: rgba(var(--skye-bg-rgb), .42) !important; }
+.Root__main-view [role="listitem"] > a > div[data-skye-tile] > [title] {
+  font-family: var(--skye-serif) !important;
+  font-size: 24px !important; line-height: 1.05 !important;
+}
+.Root__main-view [role="listitem"] > a > div[data-skye-tile] img { --skye-art: .8; opacity: 1; }
+
+/* ---------- Search: top result, the hero of the page ---------- */
+[data-testid="top-result-card"] .main-cardImage-imageWrapper { --skye-art: 1; width: 128px; padding-bottom: 128px; }
+[data-testid="top-result-card"] > * {
+  background: rgba(var(--skye-bg-rgb), .50) !important;
+  box-shadow: var(--lux-edge);
+}
+[data-testid="top-result-card"] > :is(:hover, :focus-within) { background: rgba(var(--skye-bg-rgb), .36) !important; }
+[data-testid="top-result-card"] a[title] > div {
+  font-family: var(--skye-serif) !important;
+  font-size: 44px !important; line-height: 1.08 !important;
+}
+
+/* ---------- Marketplace: same gallery. Its toolbar keeps its own rules ---------- */
+.main-card-card.main-card-card { padding: 0; }
+.main-card-card.main-card-card:is(:hover, :focus-within) { background: none !important; border-color: transparent !important; }
+.marketplace-grid.marketplace-grid { --grid-gap: 32px; }
+.marketplace-grid .main-card-draggable .main-card-cardMetadata { padding-top: 12px; }
+.marketplace-grid .main-card-draggable .main-card-cardMetadata .marketplace-card-desc { font-size: 14px; line-height: 20px; color: var(--skye-t2); }
+.marketplace-grid .main-card-draggable .main-card-cardMetadata .marketplace-card__bottom-meta { font-size: 13px; color: var(--skye-t2); }
+.marketplace-grid .main-card-draggable .main-card-cardMetadata ul.marketplace-card__tags { gap: 6px; }
+.marketplace-grid .main-card-draggable .main-card-cardMetadata li.marketplace-card__tag:is([data-tag="dark"], [data-tag="light"]) { background: rgba(var(--skye-fg-rgb), .1); color: var(--skye-t2); }
+.Root__main-view .marketplace-card-type-heading.marketplace-card-type-heading { font-size: 52px !important; letter-spacing: -.01em; line-height: 1.05 !important; color: var(--skye-strong); }
+
+/* ==========================================================================
+   PAGES: playlist, album, artist, liked songs, profile, folder. One opening spread, like a record sleeve.
+   Needs .main-entityHeader-container, .main-actionBar-ActionBarRow, .x-sortBox-sortDropdown and
+   .x-filterBox-expandButton out of GLASS in skye.js, and the "clamp(34px, 4.6cqi, 60px)" title rule in 06 LAYOUT
+   deleted (its !important overrules Spotify's title fitter). Row heights, grid columns and --content-spacing are untouched.
+   ========================================================================== */
+
+/* ---------- The spread: no box, artwork and words stand on the same line ---------- */
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) {
+  margin: 32px var(--content-spacing) 0 !important;
+  padding: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+}
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-contentWrapper { align-items: flex-end; width: 100%; }
+/* vh, not cqb: a height container unit doubled the layout cost of every list change. The cover also gives way in a short window */
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-imageContainer:not(.main-entityHeader-sixteenByNineImageContainer) {
+  --cover: clamp(152px, min(25cqi, 29vh), 272px);
+  width: var(--cover) !important; height: var(--cover) !important;
+  margin-inline-end: clamp(20px, 3cqi, 36px) !important; align-self: flex-end !important;
+}
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-headerText { justify-content: flex-end !important; gap: 0; }
+.main-entityHeader-image.main-entityHeader-shadow:not(.main-entityHeader-circle) {
+  border-radius: 10px;
+  box-shadow:
+    0 2px 6px rgba(var(--skye-shadow-rgb), calc(.5 * var(--skye-shadow-a))),
+    0 16px 32px -8px rgba(var(--skye-shadow-rgb), calc(.7 * var(--skye-shadow-a))),
+    0 48px 88px -20px rgba(var(--skye-shadow-rgb), calc(.95 * var(--skye-shadow-a)));
+}
+
+/* people stand in a lancet window; the arch is the fallback where --skye-lancet is not a clip-path */
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage, .main-entityHeader-contentFullBleed) .main-entityHeader-imageContainer:not(.main-entityHeader-sixteenByNineImageContainer):has(.main-entityHeader-circle) {
+  width: calc(var(--cover) * .8) !important;
+  filter: drop-shadow(0 18px 22px rgba(var(--skye-shadow-rgb), calc(.7 * var(--skye-shadow-a))));   /* a box-shadow would be clipped away */
+}
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage) .main-entityHeader-image.main-entityHeader-circle {
+  border-radius: 50% 50% 8px 8px / 62% 62% 8px 8px;
+  clip-path: var(--skye-lancet);
+  object-fit: cover; box-shadow: none;
+}
+
+/* ---------- Words: a small label, a very large name, one quiet line ---------- */
+.main-entityHeader-pretitle {
+  font-size: 14px !important; line-height: 20px !important; font-weight: 500 !important;
+  letter-spacing: 0; text-transform: none;
+}
+.main-entityHeader-pretitle::before { content: none; }
+/* Spotify's own fitter (h1 adaptiveTitle) steps between these sizes until the name fits */
+.main-entityHeader-title {
+  --title-max: clamp(52px, 8.2cqi, 88px);
+  --encore-text-size-larger-5: var(--title-max);   /* headlineLarge */
+  --encore-text-size-larger-4: var(--title-max);   /* headlineMedium */
+  --encore-text-size-larger-3: var(--title-max);   /* titleLarge */
+  --encore-text-size-larger-2: 40px;               /* titleMedium, the smallest */
+  --encore-text-size-larger: 40px;
+  --encore-text-size-large: 40px;
+}
+/* the older header without the fitter: one size, wraps up to three lines */
+.main-entityHeader-title h1:not([data-encore-id="adaptiveTitle"]):not(#_) { font-size: var(--title-max) !important; }
+.main-entityHeader-title h1:not(#_) {
+  -webkit-line-clamp: 2 !important;         /* the fitter settles for two lines instead of one */
+  line-height: 1.12 !important; letter-spacing: -.022em; word-break: normal;
+  padding-block: .06em;                     /* the serif is taller than its line: without this the fitter thinks it overflows */
+  color: var(--skye-strong) !important;
+}
+.main-entityHeader-metaData { margin-top: 10px; }
+.main-entityHeader-metaData, .main-entityHeader-metaData .encore-text { font-size: 14px; line-height: 20px; }
+.main-entityHeader-creatorButton, .main-entityHeader-creatorWrapper a { color: var(--skye-strong); }
+
+/* ---------- Artist picture: it melts into the castle behind the play button ---------- */
+.main-entityHeader-container.main-entityHeader-withBackgroundImage > :has(> [data-testid="background-image"]) {
+  height: calc(100% + 120px);
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, rgba(0, 0, 0, .72) 55%, rgba(0, 0, 0, .28) 78%, transparent);
+          mask-image: linear-gradient(180deg, #000 30%, rgba(0, 0, 0, .72) 55%, rgba(0, 0, 0, .28) 78%, transparent);
+}
+/* the page's own colour gathers behind the name, so ink reads on any photo in both modes; the right side stays clear */
+[data-testid="background-image"] + div {
+  background:
+    radial-gradient(95% 78% at 0% 52%, rgba(var(--skye-bg-rgb), .92), rgba(var(--skye-bg-rgb), .8) 45%, transparent),
+    linear-gradient(0deg, rgba(var(--skye-bg-rgb), .6), transparent 60%) !important;
+}
+
+/* ---------- Action row: one strong button, the rest is quiet ink ---------- */
+.main-actionBar-ActionBar { --action-bar-padding-top: 28px; --action-bar-padding-bottom: 16px; }
+.main-actionBar-ActionBarRow {
+  gap: 4px !important;
+  min-height: 56px;
+  padding: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+}
+.main-actionBar-ActionBarPlayButtonContainer { margin-inline-end: 12px; }
+.main-actionBar-ActionBarRow .main-playButton-PlayButton.main-playButton-PlayButton button > span {
+  inline-size: 56px !important; block-size: 56px !important; border-radius: 18px !important;
+}
+/* the same button in the sticky bar and in light mode, where .skye-lit does not reach */
+:is(.main-actionBar-ActionBar, .main-topBar-container) .main-playButton-PlayButton button:not(#_) > span {
+  border: 0 !important;
+  background: var(--skye-accent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 10px 24px -8px rgba(var(--skye-shadow-rgb), calc(.7 * var(--skye-shadow-a))) !important;
+}
+:is(.main-actionBar-ActionBar, .main-topBar-container) .main-playButton-PlayButton button:not(#_) svg { fill: #0c0c0d !important; color: #0c0c0d !important; filter: none !important; }
+.main-actionBar-ActionBarRow .x-sortBox-sortDropdown,
+.main-actionBar-ActionBarRow .x-filterBox-expandButton { box-shadow: none; }
+.main-actionBar-ActionBarRow button[class*="button-tertiary--icon-only"]:hover { box-shadow: none; }
+
+/* ---------- Pills: hairline only; a switched-on pill wears the song's colour as a rim ---------- */
+[data-testid="playlist-toolbar"] { margin-block: 0 20px; }
+[data-testid="playlist-toolbar"][data-testid] [data-encore-id="buttonPrimary"]:not(#_) > [class*="button-primary__inner"] {
+  background: rgba(var(--skye-bg-rgb), .18) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-fg-rgb), .18) !important;
+  color: var(--skye-t1) !important;
+}
+[data-testid="playlist-toolbar"][data-testid] [data-encore-id="buttonPrimary"]:not(#_):hover > [class*="button-primary__inner"] { background: rgba(var(--skye-fg-rgb), .12) !important; color: var(--skye-strong) !important; }
+[data-testid="playlist-toolbar"][data-testid] [data-encore-id="buttonPrimary"]:not(#_)[aria-pressed="true"] > [class*="button-primary__inner"] {
+  background: rgba(var(--skye-accent-rgb), .2) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-accent-rgb), .8) !important;
+  color: var(--skye-strong) !important;
+}
+
+/* ---------- Sticky bar and column heads: one opaque sheet, songs pass under it ---------- */
+.main-topBar-container:has(.main-entityHeader-topbarContentFadeIn) .main-topBar-background,
+.main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h { background: color-mix(in srgb, rgb(var(--skye-bg-rgb)) 91%, var(--skye-accent)) !important; box-shadow: none; }
+.main-trackList-trackListHeader.iPo4a2lbrsxW9Iedav3h { box-shadow: 0 16px 24px -16px rgba(var(--skye-shadow-rgb), calc(.8 * var(--skye-shadow-a))); }
+.main-topBar-container .main-entityHeader-topbarTitle { font-size: 28px !important; line-height: 1.2 !important; letter-spacing: -.015em; color: var(--skye-strong) !important; }
+.main-topBar-container .main-playButton-PlayButton.main-playButton-PlayButton button > span { inline-size: 44px !important; block-size: 44px !important; min-inline-size: 0 !important; min-block-size: 0 !important; border-radius: 14px !important; }
+.main-trackList-trackListHeaderRow { background: linear-gradient(rgba(var(--skye-fg-rgb), .16) 0 0) bottom / 100% 1px no-repeat; }
+.main-trackList-trackListHeaderRow, .main-trackList-trackListHeaderRow .encore-text {
+  font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0; text-transform: none;
+}
+
+/* ---------- Rows: the name is read first, everything else steps back ---------- */
+.main-trackList-trackListRow .main-trackList-rowMainContentTitle { font-size: 16px !important; color: var(--skye-strong); }
+.main-trackList-trackListRow .main-trackList-rowMainContentSubTitle,
+.main-trackList-trackListRow .main-trackList-rowSectionVariable,
+.main-trackList-trackListRow .main-trackList-rowSectionVariable .encore-text,
+.main-trackList-trackListRow .main-trackList-number,
+.main-trackList-trackListRow .main-trackList-duration {
+  font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums lining-nums;
+}
+/* the key: a small neutral tag, every one the same width */
+.main-trackList-trackListRow .main-trackList-rowSectionVariable :is(.Psc6sReKFsPXwnz1kvAR, [data-skye-key]) {
+  box-sizing: border-box; min-width: 36px; text-align: center;
+  font-size: 12px; font-weight: 500; line-height: 18px;
+  background: rgba(var(--skye-fg-rgb), .07) !important;
+  border-color: rgba(var(--skye-fg-rgb), .16) !important;
+}
+
+/* under the pointer: the plate is brighter and the quiet columns come forward */
+.main-trackList-trackListRow:is(:hover, [data-skye-hot]) { background: rgba(var(--skye-fg-rgb), .11) !important; }
+.main-trackList-trackListRow:is(:hover, [data-skye-hot]) :is(.main-trackList-rowMainContentSubTitle, .main-trackList-rowSectionVariable .encore-text, .main-trackList-duration, a) { color: var(--skye-t1); }
+/* the song playing: lit from the left by its own colour, also while hovered (:not(#_) beats the gliding glass rule) */
+.main-trackList-trackListRow.Q_VN_DjnfmJnnbShT4rU:not(#_) {
+  background: linear-gradient(90deg, rgba(var(--skye-accent-rgb), .24), rgba(var(--skye-accent-rgb), .06) 75%) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--skye-accent-rgb), .45) !important;
+}
+.main-trackList-trackListRow.Q_VN_DjnfmJnnbShT4rU .main-trackList-rowMainContentTitle { font-weight: 700 !important; }
+.main-trackList-trackListRow.Q_VN_DjnfmJnnbShT4rU :is(.main-trackList-rowMainContentSubTitle, .main-trackList-rowSectionVariable .encore-text, .main-trackList-duration, a) { color: var(--skye-t1); }
+
+/* ---------- "Auto" between mixed songs (hashed name, the only one in this build): a note, not a button, until pointed at ---------- */
+.DN5cNFR_7nzn2j2qLnXT:not(#_) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.DN5cNFR_7nzn2j2qLnXT:not(#_):hover { background: rgba(var(--skye-fg-rgb), .1) !important; }
+.DN5cNFR_7nzn2j2qLnXT .encore-text { font-size: 12px; font-weight: 400; color: var(--skye-t2); }
+.DN5cNFR_7nzn2j2qLnXT svg { color: var(--skye-t2) !important; fill: currentColor; opacity: .75; }
+
+/* 04 PANELS: the three sheets, the library, the right panel */
+
+/* ---------- The sheets: quiet smoked glass, one lit edge along the top ---------- */
+:root, body {
+  --panel-tint: linear-gradient(180deg, rgba(var(--skye-bg-rgb), .38), rgba(var(--skye-bg-rgb), .42));
+  --panel-lit: inset 0 1px 0 rgba(var(--skye-fg-rgb), .34);
+  --panel-plate: rgba(var(--skye-fg-rgb), .10);
+}
+body.skye-lit { --panel-lit: inset 0 1px 0 rgba(var(--skye-accent-rgb), .55); }
+body.skye-angelic {
+  --panel-tint: linear-gradient(180deg, rgba(var(--skye-bg-rgb), .38), rgba(var(--skye-bg-rgb), .26));
+  --panel-lit: inset 0 1px 0 rgba(255, 253, 247, .95);
+  --panel-plate: rgba(255, 252, 244, .55);
+}
+.Root__nav-bar, .Root__main-view, .Root__right-sidebar:not(.Root__right-sidebar-collapsed) {
+  background: var(--panel-tint) !important;
+  box-shadow: var(--panel-lit), var(--lux-shadow-2);
+}
+/* small text lives in the side sheets: a touch denser, and the second ink stronger, to hold 4.5:1 over the bright sky */
+body:not(.skye-angelic) :is(.Root__nav-bar, .Root__right-sidebar) { --panel-tint: linear-gradient(180deg, rgba(var(--skye-bg-rgb), .52), rgba(var(--skye-bg-rgb), .44)); }
+.Root__nav-bar, .Root__main-view, .Root__right-sidebar { --skye-t2: rgba(var(--skye-fg-rgb), .82); }
+body.skye-angelic :is(.Root__nav-bar, .Root__right-sidebar) { --skye-accent-ink: #5c4213; }
+
+/* ---------- Library: header, chips, search ---------- */
+.main-yourLibraryX-header:not(.main-yourLibraryX-headerIsCollapsed) h1 {
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: 0;
+  color: var(--skye-strong);
+}
+.main-yourLibraryX-header [data-encore-id="buttonSecondary"][data-encore-id="buttonSecondary"] {
+  background: rgba(var(--skye-fg-rgb), .09) !important;
+  box-shadow: none !important;
+}
+.main-yourLibraryX-header [data-encore-id="buttonSecondary"][data-encore-id="buttonSecondary"]:hover { background: rgba(var(--skye-fg-rgb), .16) !important; }
+/* chips are words; only the chosen one is a piece of lit glass */
+.main-yourLibraryX-filterArea [data-encore-id="chip"][data-encore-id="chip"] {
+  background: rgba(var(--skye-fg-rgb), .06) !important;
+  box-shadow: none !important;
+}
+.main-yourLibraryX-filterArea [data-encore-id="chip"][data-encore-id="chip"]:hover { background: rgba(var(--skye-fg-rgb), .13) !important; }
+/* the solid underlay hides sub-chips tucked behind the chosen one */
+.main-yourLibraryX-filterArea [data-encore-id="chip"][data-encore-id="chip"][aria-checked="true"] {
+  background: linear-gradient(rgba(var(--skye-accent-rgb), .42), rgba(var(--skye-accent-rgb), .42)), var(--skye-solid) !important;
+  box-shadow: none !important;
+}
+.main-yourLibraryX-libraryFilter .x-filterBox-filterInput {
+  background: rgba(var(--skye-fg-rgb), .07);
+  box-shadow: none;
+}
+
+/* ---------- Library rows and rail (heights untouched) ---------- */
+/* open: a plate that runs parallel to the cover's corners */
+.main-yourLibraryX-listItem[aria-selected="true"] [data-encore-id="listRow"] {
+  border-radius: 16px;
+  background: var(--panel-plate);
+  box-shadow: var(--panel-lit);
+}
+.main-yourLibraryX-listItem[aria-selected="true"] [data-encore-id="listRow"]:hover { background: var(--panel-plate); }
+/* playing: a lit candle beside the cover. The rail keeps the title in the DOM, so this reaches it there too */
+.main-yourLibraryX-listItem[data-skye-on] {
+  background: linear-gradient(var(--skye-accent), var(--skye-accent)) 0 50% / 3px 28px no-repeat;
+}
+/* the open and the playing cover keep their full colour */
+.main-yourLibraryX-listItem[aria-selected="true"],
+.main-yourLibraryX-listItem[aria-selected="true"] img,
+.main-yourLibraryX-listItem[data-skye-on],
+.main-yourLibraryX-listItem[data-skye-on] img { filter: none; }
+
+/* ---------- Now Playing view: the record on the stand ---------- */
+.main-nowPlayingView-headerText { font-size: 14px !important; color: var(--skye-t2); }
+.main-nowPlayingView-coverArtContainer {
+  filter: none;
+  box-shadow: 0 30px 60px -6px rgba(var(--skye-accent-rgb), .46), 0 10px 22px -10px rgba(var(--skye-shadow-rgb), calc(.6 * var(--skye-shadow-a)));
+}
+.main-nowPlayingView-contextItemInfo { margin-block: 12px 0; }
+.main-trackInfo-name .encore-text-title-small {
+  font-family: var(--skye-serif) !important;
+  font-size: 30px !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0;
+  color: var(--skye-strong);
+}
+.main-trackInfo-artists { margin-block-start: 2px; }
+.main-trackInfo-artists .encore-text { font-size: 15px; }
+
+/* ---------- The column under it: headings and space, no frames ---------- */
+[data-npv-root] { --section-padding: 0px !important; }
+.Root__right-sidebar .main-nowPlayingView-section:not(#_):not(.main-nowPlayingView-musicVideo) {
+  background: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.main-nowPlayingView-section { margin-block-start: 20px; }
+.Root__right-sidebar h2,
+.Root__right-sidebar .main-nowPlayingView-aboutArtist h2 {
+  font-family: var(--skye-serif) !important;
+  font-size: 22px !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0;
+  color: var(--skye-strong);
+}
+
+/* lyrics preview: a piece cut from the big lyrics screen, so it keeps its darker field */
+.Root__right-sidebar [data-testid="lyrics-npv-section"].main-nowPlayingView-section:not(#_):not(.main-nowPlayingView-musicVideo) {
+  --section-padding: 20px;
+  min-height: 236px;   /* three whole lines; Spotify caps the preview at 177px */
+  background: rgba(var(--skye-bg-rgb), .46) !important;
+  border-radius: var(--lux-r-card) !important;
+}
+[data-testid="lyrics-npv-section"][data-skye-lyrics]:not(#_) div:not(#_) {
+  --lyrics-color-inactive: rgba(var(--skye-fg-rgb), .82) !important;
+}
+[data-testid="lyrics-npv-section"] .lyrics-lyricsContent-text { font-size: 26px; line-height: 1.2; }
+
+/* about the artist: the photograph is the card, the words sit under it on the column's own line */
+.Root__right-sidebar .main-nowPlayingView-aboutArtist { --section-padding: 16px; }
+.main-nowPlayingView-aboutArtist > div > div > div:first-child { border-radius: var(--lux-r-card); }
+.main-nowPlayingView-aboutArtist > div > div > div:first-child:not([style]) { padding: 0; }
+.main-nowPlayingView-aboutArtist > div > div > div:last-child { padding-inline: 0; }
+.main-nowPlayingView-aboutArtist > div > div > div:last-child .encore-text-body-medium-bold { font-size: 18px !important; }
+.Root__right-sidebar .main-nowPlayingView-aboutArtist div[style] h2 { color: #fff; }   /* printed on the photograph's own dark shade, in both modes */
+.main-nowPlayingView-aboutArtist h2 button { font-family: inherit !important; }
+
+/* ---------- Queue, recently played, devices, friends ---------- */
+.Root__right-sidebar [data-encore-id="listRowTitle"] {
+  font-family: var(--skye-name) !important;
+  font-size: 15px;
+  font-weight: 600;
+}
+.Root__right-sidebar [data-encore-id="listRowSubtitle"] { font-size: 13px; color: var(--skye-t2); }
+.Root__right-sidebar [data-encore-id="listRowTitle"].encore-internal-color-text-bright-accent {
+  color: var(--skye-accent-ink) !important;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   05 LYRICS, POP-UPS, SCROLLBARS, FOCUS
+   The lyrics screen is a stage: the cover is the lamp, the sung line is lit by it, the rest recedes.
+   ========================================================================== */
+
+/* ---------- Stage: a scrim only where the words are, so the castle stands clear on the right ---------- */
+.lyrics-lyricsContainer-LyricsContainer,
+#lyrics-cinema:not(:is(#lyrics-cinema, .Root__cinema-view) *),
+.Root__cinema-view:not(#_):not(:is(#lyrics-cinema, .Root__cinema-view) *) {
+  background: linear-gradient(90deg, rgba(var(--skye-bg-rgb), .20), rgba(var(--skye-bg-rgb), .54) 48%, rgba(var(--skye-bg-rgb), .28)) !important;
+}
+
+/* ---------- The cover: no card, just the record, its name and the keys on one left edge ---------- */
+/* capped by window height too, so cover, title and keys keep one shared width */
+#skye-now, .lyrics-lyricsContainer-LyricsContainer > * {
+  --now-w: clamp(230px, min(34cqw, 100vh - 486px), 460px);
+  --now-x: clamp(24px, 4cqw, 56px);
+  --words-x: clamp(32px, 5cqw, 80px);
+}
+#skye-now {
+  left: var(--now-x); max-height: calc(100% - 120px); padding: 0; gap: 2px;
+  background: none; border-radius: 0; box-shadow: none;
+}
+.skye-now-art {
+  margin: 0 0 20px; border-radius: var(--lux-r-art);
+  box-shadow: 0 0 90px -6px rgba(var(--skye-accent-rgb), .42), var(--lux-shadow-3);
+}
+.skye-now-art img { box-sizing: border-box; border: 1px solid rgba(var(--skye-fg-rgb), .16); border-radius: inherit; }
+#skye-now strong { font: 700 32px/1.12 var(--skye-serif); letter-spacing: -.005em; padding-bottom: 2px; }
+.skye-now-by { font-size: 15px; line-height: 22px; }
+#skye-now input { margin-top: 12px; }
+.skye-now-time { font-size: 13px; line-height: 16px; }
+.skye-now-keys { margin: 10px -12px 0; }   /* 40px keys round 16px glyphs: pull the outer glyphs onto the cover's edges */
+#skye-now button[data-do="play"] { width: 60px; height: 60px; box-shadow: 0 8px 30px -8px rgba(var(--skye-accent-rgb), .7); }
+#skye-now button[data-do="play"] svg { width: 22px; height: 22px; }
+#skye-now button[aria-pressed="true"] { background: none; }
+#skye-now button[aria-pressed="true"]:hover { background: rgba(var(--skye-accent-rgb), .16); }
+@media (max-height: 800px) {   /* short window: shrink the words under the cover, not the cover */
+  .skye-now-art { margin-bottom: 14px; }
+  #skye-now strong { font-size: 26px; }
+  #skye-now button[data-do="play"] { width: 52px; height: 52px; }
+}
+#skye-now :is(button, input):focus-visible { outline-color: var(--skye-accent-ink); }
+
+/* ---------- The words ---------- */
+.lyrics-lyricsContainer-LyricsContainer { --word-near: .80; --word-step: .10; --word-far: .40; }
+body.skye-angelic .lyrics-lyricsContainer-LyricsContainer { --word-near: .86; --word-step: .08; --word-far: .56; }
+/* each line dims with its distance from the sung one (--blur-index, set by the app); karaoke words follow */
+.lyrics-lyricsContainer-LyricsContainer .lyrics-lyricsContainer-LyricsLine {
+  --lyrics-color-inactive: rgba(var(--skye-fg-rgb), max(var(--word-far), var(--word-near) - var(--blur-index, 0) * var(--word-step))) !important;
+}
+.lyrics-lyricsContainer-LyricsContainer .lyrics-lyricsContainer-LyricsLine-active { --lyrics-color-inactive: rgba(var(--skye-fg-rgb), .5) !important; }
+.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) :is(.lyrics-lyricsContainer-SyncedLyrics, .lyrics-lyricsContainer-UnsyncedLyricsPage) .lyrics-lyricsContainer-LyricsLine {
+  font-size: max(var(--lyrics-font-size), min(var(--lyrics-font-size) * 1.35, 4.4cqw)); line-height: 1.14;
+}
+/* right margin over 1/11 of the page: the sung line grows 10% to the right and still ends inside */
+.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) :is(.lyrics-lyricsContainer-LyricsLine, .lyrics-versionSelector) { margin-left: var(--words-x) !important; margin-right: max(40px, 11%) !important; }
+.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) > :is(.lyrics-lyricsContainer-UnsyncedLyricsPage, .lyrics-lyricsContainer-LyricsUnavailablePage) { margin-left: calc(var(--now-w) + var(--now-x)); }
+.lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) .lyrics-lyricsContainer-Provider { padding-left: var(--words-x) !important; }
+
+/* padding, not margin: the page then reaches under the cover, where the credit line sits outside the words' fade */
+@container skye-lyrics (min-width: 760.02px) {
+  .lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) > .lyrics-lyricsContainer-SyncedLyricsPage {
+    --side: calc(var(--now-w) + var(--now-x));
+    margin-left: 0; padding-left: var(--side);
+    -webkit-mask: linear-gradient(#000 0 0) 0 0 / var(--side) 100% no-repeat, linear-gradient(180deg, transparent 56px, #000 150px, #000 calc(100% - 170px), transparent calc(100% - 12px)) var(--side) 0 / calc(100% - var(--side)) 100% no-repeat;
+            mask: linear-gradient(#000 0 0) 0 0 / var(--side) 100% no-repeat, linear-gradient(180deg, transparent 56px, #000 150px, #000 calc(100% - 170px), transparent calc(100% - 12px)) var(--side) 0 / calc(100% - var(--side)) 100% no-repeat;
+  }
+  .lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) > .lyrics-lyricsContainer-SyncedLyricsPage > .lyrics-lyricsContainer-Provider {
+    box-sizing: border-box; justify-self: start; width: var(--now-w); height: auto; margin: 0 0 0 calc(-1 * var(--now-w)); padding: 0 0 20px !important;
+    white-space: nowrap; text-overflow: ellipsis;
+  }
+}
+@container skye-lyrics (max-width: 760px) {   /* the card is hidden: the words take the page */
+  .lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) > :is(.lyrics-lyricsContainer-UnsyncedLyricsPage, .lyrics-lyricsContainer-LyricsUnavailablePage) { margin-left: 0; }
+  .lyrics-lyricsContainer-LyricsContainer:not(.fad-enabled) :is(.lyrics-lyricsContainer-SyncedLyrics, .lyrics-lyricsContainer-UnsyncedLyricsPage) .lyrics-lyricsContainer-LyricsLine { font-size: calc(var(--lyrics-font-size) * 1.25); }
+}
+
+/* the loop: a lit bar beside the repeated lines, no plate behind them */
+.lyrics-lyricsContainer-LyricsLine.skye-loop-in { position: relative; background: none; border-radius: 0; box-shadow: none; }
+.lyrics-lyricsContainer-LyricsLine.skye-loop-in::before { content: ""; position: absolute; left: -18px; top: 6px; bottom: 2px; width: 3px; border-radius: 2px; box-shadow: inset 3px 0 0 var(--skye-accent); }   /* a shadow: backgrounds are cleared on this page */
+.lyrics-lyricsContainer-LyricsLine.skye-loop-picked { outline: 2px dashed var(--skye-accent-ink); }
+
+/* no lyrics: a page of its own, set on the words' left edge */
+.lyrics-lyricsContainer-LyricsUnavailableMessage:not(:has(svg)) { margin: 0 auto 0 0; padding-left: calc(var(--words-x) - 20px); align-items: flex-start; gap: 16px; text-align: left; letter-spacing: 0; }
+.lyrics-lyricsContainer-LyricsUnavailableMessage:not(:has(svg))::before { font-size: clamp(40px, 5.4cqw, 64px); line-height: 1.04; font-variant: normal; letter-spacing: -.01em; color: var(--skye-strong); max-width: 11em; text-wrap: balance; }
+.lyrics-lyricsContainer-LyricsUnavailableMessage:not(:has(svg))::after { font-size: 15px; max-width: 42ch; }
+
+/* tabs and round option buttons */
+.lyrics-tabBar-headerItemLink { font-size: 14px; }
+.lyrics-tabBar-headerItem .optionsMenu-dropBox { font-size: 14px; }
+.lyrics-tabBar-headerItemLink.lyrics-tabBar-active, li.lyrics-tabBar-active { background: rgba(var(--skye-fg-rgb), .11) !important; box-shadow: none; color: var(--skye-strong) !important; }
+.lyrics-config-button { background: rgba(var(--skye-bg-rgb), .62) !important; color: var(--skye-t1) !important; }
+
+/* ---------- Spotify's own lyrics: same dimming, readable at every distance ---------- */
+[data-skye-lyrics]:not(#_):not(#_),
+[data-skye-lyrics]:not(#_):not(#_) div { --lyrics-color-passed: rgba(var(--skye-fg-rgb), .60) !important; --lyrics-color-inactive: rgba(var(--skye-fg-rgb), .52) !important; }
+/* .SOT5... is the sung line in this Spotify build; the older [class*="active"] hook no longer matches anything */
+.SOT5gG00YqnGQ4uR7PwQ > .lyrics-lyricsContent-text { text-shadow: 0 0 6px var(--skye-glow-near), 0 0 18px var(--skye-glow-far), 0 0 42px var(--skye-glow-far); }
+
+/* ---------- Pop-ups: one dense sheet, a hairline round it, light on the top edge. No blur ---------- */
+:root, body { --pop-edge: inset 0 1px 0 rgba(var(--skye-fg-rgb), .30), inset 0 0 0 1px rgba(var(--skye-fg-rgb), .11); --pop: rgba(var(--skye-bg-rgb), .985); }
+body.skye-angelic { --pop-edge: inset 0 1px 0 #fffdf7, inset 0 0 0 1px rgba(156, 122, 54, .34); --pop: rgba(241, 233, 219, .985); }
+/* .yp9K... is the menu in this Spotify build */
+.main-contextMenu-menu, .yp9K_GG6MgsoxKPtPMPE, #context-menu ul, [data-testid="context-menu"] ul,
+[data-encore-id="popover"], .tippy-box[data-theme~="device-picker"] {
+  background: var(--pop) !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: var(--pop-edge), var(--lux-shadow-2) !important;
+  backdrop-filter: none;
+}
+.main-contextMenu-menu, .yp9K_GG6MgsoxKPtPMPE, #context-menu ul, [data-testid="context-menu"] ul { min-width: 208px; padding: 6px; }
+.main-contextMenu-menuItemButton { min-height: 42px; padding: 8px 10px 8px 12px; font-size: 14px; color: var(--skye-t1); }
+.main-contextMenu-menuItemButton, [data-encore-id="menuRow"] { border-radius: 10px !important; }
+/* a flat lit row; the shadow line only clears the rim the hover used to draw */
+.main-contextMenu-menuItemButton:is(:hover, :focus, [aria-expanded="true"]) { background: rgba(var(--skye-fg-rgb), .13) !important; color: var(--skye-strong); }
+.main-contextMenu-menuItemButton:is(:hover, :focus-visible, [aria-expanded="true"]),
+[data-encore-id="menuRow"]:is(:hover, :focus-visible, [aria-expanded="true"]) { box-shadow: none; }
+.main-contextMenu-menuItemButton[role="menuitemradio"][aria-checked="true"] { color: var(--skye-accent-ink); font-weight: 700; }
+.main-contextMenu-menuItemButton:is([aria-disabled="true"], :disabled) { background: none !important; color: rgba(var(--skye-fg-rgb), .45); }
+.lyrics-config-button-container .main-contextMenu-menu { padding: 16px 18px 12px; }
+.lyrics-config-button-container .main-contextMenu-menu h3 { font: 600 24px/1.2 var(--skye-serif); color: var(--skye-strong); }
+
+/* tooltips: a small label */
+.main-contextMenu-tippy, [data-encore-id="tooltip"] {
+  --generic-tooltip-background-color: var(--pop);
+  background-color: var(--pop) !important; border-radius: 9px; box-shadow: var(--pop-edge), var(--lux-shadow-1); font-size: 13px; line-height: 18px;
+}
+.main-contextMenu-tippy { padding: 6px 11px; }
+.main-contextMenu-tippy > div > div { background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none; }
+
+/* dialogs and the sync maker */
+[data-testid="dialog-root"] [role="dialog"], .GenericModal, [data-encore-id="dialogConfirmation"], #skye-sync {
+  background: var(--pop) !important;
+  box-shadow: var(--pop-edge), var(--lux-shadow-3);
+  backdrop-filter: none;
+}
+:is([data-testid="dialog-root"], .GenericModal, [data-encore-id="dialogConfirmation"]) h1,
+:is([data-testid="dialog-root"], .GenericModal, [data-encore-id="dialogConfirmation"]) h2 { font-size: 32px !important; line-height: 1.12 !important; font-variant: normal; letter-spacing: -.005em; color: var(--skye-strong); }
+
+/* snackbars */
+[class$="-snackbar"], [class*="-snackbar "], .notistack-MuiContent, #skye-toast-host > div {
+  background: var(--pop) !important; border: 0 !important; border-radius: 14px !important;
+  box-shadow: var(--pop-edge), var(--lux-shadow-2) !important; backdrop-filter: none; font-size: 14px;
+}
+.notistack-MuiContent-error { box-shadow: inset 3px 0 0 var(--spice-notification-error), var(--pop-edge), var(--lux-shadow-2) !important; }
+
+/* ---------- Tap-to-sync: the line to tap is the hero ---------- */
+#skye-sync { width: min(720px, 92vw); }
+.skye-sync-head { gap: 16px; padding: 28px 32px 8px; }
+.skye-sync-title { font-size: 34px; line-height: 1.1; font-variant: normal; letter-spacing: -.005em; }
+.skye-sync-track { font-size: 14px; }
+.skye-sync-x { align-self: center; width: 36px; height: 36px; margin-right: -10px; padding: 0; border-radius: 50%; }
+.skye-sync-body { padding: 8px 32px 28px; gap: 20px; }
+.skye-sync-hint { font-size: 14px; max-width: 64ch; }
+.skye-sync-text { padding: 16px 18px; background: rgba(var(--skye-fg-rgb), .05); border-color: rgba(var(--skye-fg-rgb), .16); border-radius: var(--lux-r-row); font-size: 19px; line-height: 1.5; }
+.skye-sync-text::placeholder { color: var(--skye-t2); }
+.skye-sync-text:focus { border-color: var(--skye-accent-ink); }
+.skye-sync-stage { align-items: flex-start; gap: 12px; padding: 20px 0 12px; background: none; border-radius: 0; text-align: left; font-weight: 600; }
+.skye-sync-line.prev { font-size: 21px; }
+.skye-sync-line.now { font-size: 44px; line-height: 1.1; font-weight: 700; text-shadow: 0 0 6px var(--skye-glow-near), 0 0 28px var(--skye-glow-far); text-wrap: balance; }
+.skye-sync-line.next { font-size: 25px; }
+.skye-sync-line.next2 { font-size: 21px; }
+.skye-sync-review { gap: 6px; font-size: 19px; }
+.skye-sync-time { font-size: 13px; line-height: 28px; }
+.skye-sync-count { font-size: 14px; }
+.skye-sync-btn { min-height: 42px; padding: 0 20px; border-radius: 13px; font-size: 14px; background: rgba(var(--skye-fg-rgb), .09); box-shadow: none; }
+.skye-sync-btn:hover { background: rgba(var(--skye-fg-rgb), .16); }
+.skye-sync-btn.primary { min-width: 112px; background: var(--skye-accent); color: #0c0c0d; box-shadow: none; }
+.skye-sync-btn.primary:hover:not(:disabled) { filter: brightness(1.1); }
+
+/* ---------- Scrollbars: a thin line that firms up under the pointer ---------- */
+.os-scrollbar-handle { background: rgba(var(--skye-fg-rgb), .26) !important; }
+.os-scrollbar-handle:hover { background: rgba(var(--skye-fg-rgb), .50) !important; }
+.os-scrollbar-handle:active { background: var(--skye-accent) !important; }
+body.skye-angelic .os-scrollbar-handle { background: rgba(124, 94, 36, .45) !important; }
+::-webkit-scrollbar-thumb { background: rgba(var(--skye-fg-rgb), .26); }
+::-webkit-scrollbar-thumb:hover { background: rgba(var(--skye-fg-rgb), .50); }
+
+/* ---------- Focus: accent ring with a dark or ivory gap, so it shows on artwork as well ---------- */
+a:not(._):focus-visible,
+button:not(._):focus-visible,
+select:not(._):focus-visible,
+[role="button"]:focus-visible,
+[role="checkbox"]:focus-visible,
+[role="tab"]:focus-visible { outline-offset: 3px; }
+.main-contextMenu-menuItemButton:not(._):focus-visible { outline-offset: -2px; }   /* the menu clips anything outside */
+
+/* ---------- Handwritten lyrics over Home and playlists (skye-ink.js) ---------- */
+#skye-ink { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; contain: strict; }
+.skye-ink-line { position: absolute; font-family: "Ink Free", "Segoe Print", "Segoe UI", cursive; font-weight: 400; line-height: 1.3; color: var(--skye-strong); }
+.skye-ink-line span {
+  position: absolute; translate: -50% -50%; white-space: nowrap;
+  text-shadow: 0 0 3px rgba(var(--skye-bg-rgb), .9), 0 2px 16px rgba(var(--skye-bg-rgb), .85);
 }
 
 /* ---------- Animations off: profile menu > "Skye animations" ---------- */

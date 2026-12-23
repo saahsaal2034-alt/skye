@@ -221,12 +221,13 @@ const pickColour = (px) => {
     precision highp float;
     in vec2 p; out vec4 o;
     uniform vec4 rect, clip; uniform vec2 rad, size, mouse, shift; uniform vec3 tint, drop;
-    uniform float alpha, dpr, lit, zoom, hover, light, raise, turn; uniform sampler2D pic, was;
+    uniform float alpha, dpr, lit, zoom, hover, light, raise, turn; uniform sampler2D pic, was, air;
     float box(vec2 q, vec2 h, float r) { vec2 a = abs(q) - h + r; return length(max(a, 0.)) + min(max(a.x, a.y), 0.) - r; }
     vec3 look(vec2 s) {
       vec2 c = size * .5, at = ((s - c - shift) / zoom + c + ${ROOM}.) / (size + ${2 * ROOM}.);
       vec3 now = textureLod(pic, at, 1.).rgb;
-      return turn < 1. ? mix(textureLod(was, at, 1.).rgb, now, turn) : now;
+      vec4 a = textureLod(air, at, 0.);   // the living castle, bent with the rest
+      return (turn < 1. ? mix(textureLod(was, at, 1.).rgb, now, turn) : now) * (1. - a.a) + a.rgb;
     }
     void main() {
       vec2 h = rect.zw * .5, q = p - rect.xy - h;
@@ -249,6 +250,104 @@ const pickColour = (px) => {
       c += tint * (pow(t, 9.) * (.07 + near * max(dot(n, -m / (length(m) + .001)), 0.) * .7) + near * hover * .05);
       c = mix(c, tint, raise * (.06 + .42 * smoothstep(-1.7, -.5, d)));   // the gliding piece brings its own rim
       o = vec4(clamp(c, 0., 1.) * a, a);
+    }`;
+  // ---- the living castle: fog, moonlight, candles, far lightning (Gothic); shafts, motes, moving air (Angelic) ----
+  // Fog is soft, so it is painted small (AIR), once per backdrop step, and laid over the picture; the glass bends the same texture.
+  const QUIET = "skye:castle"; // "1" = off
+  const isAlive = () => localStorage.getItem(QUIET) !== "1";
+  // windows of gothic-bg.webp in its own pixels: centre x, centre y, half width, half height
+  const CANDLES = [
+    [772.6, 268, 2.3, 8], [784, 267, 2.3, 8], [795.4, 262, 2.4, 8.5], [831.8, 230, 1.8, 6], [818, 260, 2.2, 7.5], // great hall and its gable
+    [865, 287.2, 1.4, 6.5], [868.2, 287, 1.4, 6.5], [843.8, 310, 2.1, 5], [885.6, 309, 1.6, 7.5],                 // middle house
+    [862.8, 202.4, 1.3, 3], [891.9, 201.8, 1.3, 3.2], [885.2, 170, 1.2, 3], [868.8, 171, 1.2, 3],                 // high tower
+    [768.2, 334, 1.6, 5], [909.2, 320, 1.6, 3.5], [984.4, 270.6, 1.4, 4], [995.2, 320.4, 1.3, 5], [723, 300.5, 1.1, 3], // outer towers and gate
+  ];
+  // the same picture cut in depth, painter's order (sky first): valley, castle on its rock, the ground in front
+  const DEPTH = [
+    ["#f00", [0, 300, 180, 250, 260, 235, 310, 262, 380, 235, 470, 240, 540, 290, 600, 278, 660, 300, 716, 310, 1064, 300, 1160, 250, 1215, 280, 1290, 225, 1344, 222, 1344, 756, 0, 756]],
+    ["#00f", [400, 640, 440, 570, 480, 532, 540, 492, 600, 452, 640, 412, 665, 400, 667, 322, 697, 322, 699, 350, 716, 340, 716, 275, 730, 232, 744, 268, 752, 250, 757, 205, 764, 228, 775, 165, 782, 208, 822, 197, 832, 185, 848, 215,
+      852, 190, 849, 160, 853, 135, 860, 158, 876, 80, 893, 158, 900, 135, 905, 160, 905, 188, 898, 215, 912, 212, 918, 201, 925, 205, 938, 240, 958, 246, 956, 214, 974, 152, 992, 214, 990, 270, 1000, 278,
+      1007, 295, 1011, 275, 1015, 318, 1036, 318, 1033, 295, 1048, 248, 1065, 295, 1064, 360, 1088, 362, 1090, 348, 1110, 350, 1112, 390, 1160, 390, 1165, 366, 1225, 378, 1240, 425, 1200, 470, 1000, 560, 800, 600]],
+    ["#000", [0, 540, 170, 540, 260, 560, 310, 610, 440, 592, 560, 625, 590, 640, 700, 600, 740, 592, 800, 610, 830, 570, 900, 540, 985, 520, 1020, 545, 1110, 535, 1190, 520, 1200, 470, 1290, 445, 1344, 445, 1344, 756, 0, 756]],
+  ];
+  const AIR = `#version 300 es
+    precision highp float;
+    in vec2 p; out vec4 o;
+    uniform vec4 cover; uniform vec3 fog, moon, bolt; uniform vec2 sway; uniform float t, live, day; uniform sampler2D noise, depth;
+    float n(vec2 q) { return textureLod(noise, q, 0.).r; }
+    float roll(vec2 q, float s) { return n(q + (n(q * .7 + vec2(-s, s * .6)) - .5) * .22 + vec2(s, 0)); }   // folds into itself instead of sliding by
+    float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+    void over(vec3 c, float a) { o = vec4(c * a, a) + o * (1. - a); }
+    float mote(vec2 v, float cell) {
+      vec2 g = v / cell, id = floor(g); float h = hash(id), r = 1.8 + 2.6 * hash(id + 7.);
+      vec2 c = (fract(g) - .5) * cell - (vec2(h, hash(id + 3.)) - .5) * cell * .7 - vec2(sin(t * .3 + h * 40.), cos(t * .23 + h * 60.)) * 5.;
+      return step(.55, h) * exp(-dot(c, c) / (r * r)) * (.5 + .5 * sin(t * (.4 + h * .5) + h * 90.));
+    }
+    void main() {
+      vec2 at = vec2(p.x, 1. - p.y), v = at * cover.xy + cover.zw;   // v: pixels of the picture
+      o = vec4(0);
+      if (day > .5) {   // light only ever moves here, it is never added: gaps between the shafts darken, gold is laid on
+        vec2 d = v - vec2(672, -130); float a = d.x / d.y;
+        float ray = smoothstep(.36, .66, .6 * n(vec2(a * .8 + t * .0035, t * .0021)) + .4 * n(vec2(a * 2.1 - t * .005, .5 + t * .003)));
+        float reach = smoothstep(640., 120., v.y) * smoothstep(1.9, 1., abs(a)) * live;
+        over(vec3(.54, .47, .36), .18 * (1. - ray) * reach);
+        over(vec3(.80, .66, .39), .20 * ray * reach);
+        float air = roll(v / vec2(900, 420), t * .006);
+        over(vec3(.50, .43, .34), .20 * smoothstep(.45, .8, air) * smoothstep(430., 640., v.y) * live);
+        float ring = (length((v - vec2(672, 137)) / vec2(101, 23)) - 1.) * 5.;
+        over(vec3(.90, .74, .42), .34 * exp(-ring * ring) * (.55 + .45 * sin(t * .42)) * live);
+        vec2 fall = vec2(sin(t * .05) * 30., -t * 5.);
+        over(vec3(.80, .60, .24), min(1., mote(v + fall, 74.) + .8 * mote(v * 1.3 + fall * 1.6 + 31., 62.)) * (.25 + .6 * ray) * live);
+      } else {
+        vec3 z = texture(depth, v / vec2(1344, 756)).rgb;   // valley, sky, castle
+        float quiet = .45 + .55 * live;
+        // moonlight breathing behind moving cloud
+        vec2 m = (v - vec2(690, 170)) / vec2(430, 230);
+        float cloud = smoothstep(.15, .85, roll((v - sway * .1) / vec2(1000, 520), t * .005));
+        o.rgb += moon * z.g * exp(-dot(m, m)) * (.09 + .035 * sin(t * .33) + .07 * cloud) * quiet;
+        over(vec3(.02), z.g * .16 * (1. - cloud) * live);
+        // lightning far behind the mountains: only the sky and the valley mist carry it
+        vec2 b = (v - bolt.xy) / vec2(420, 210);
+        o.rgb += mix(moon, vec3(dot(moon, vec3(.3, .6, .1))), .3) * bolt.z * exp(-dot(b, b)) * (z.g * .50 + z.r * .10);
+        // fog, back to front; each bank is nearer, larger, quicker, and slides more under the pointer
+        vec2 q = v - sway * .25;
+        over(fog * 1.25, z.r * smoothstep(300., 430., q.y) * smoothstep(690., 560., q.y) * smoothstep(.25, .85, roll(q / vec2(720, 250), t * .008)) * .44 * quiet);
+        q = v - sway * .6;
+        over(fog, (z.r + z.b) * smoothstep(400., 530., q.y + 40. * n(vec2(q.x / 500., t * .01))) * smoothstep(690., 600., q.y) * smoothstep(.28, .85, roll(q / vec2(860, 300) + .37, t * .013)) * .46 * quiet);
+        q = v - sway * 1.1;
+        over(fog * .72, smoothstep(500., 720., q.y) * smoothstep(.3, .85, roll(q / vec2(1250, 420) + .71, t * .021)) * .42 * quiet);
+      }
+      o += (hash(p * 917.) - .5) / 255. * step(.002, o.a);   // eight bits band in the dark
+    }`;
+  const HERE = `vec2 c = size * .5;`; // screen <-> backdrop, as in look()
+  const SHOW = `#version 300 es
+    precision highp float;
+    in vec2 p; out vec4 o;
+    uniform vec2 size, shift; uniform float zoom; uniform sampler2D air;
+    void main() {
+      ${HERE} o = textureLod(air, ((p - c - shift) / zoom + c + ${ROOM}.) / (size + ${2 * ROOM}.), 0.);
+      o += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255. * step(.002, o.a);
+    }`;
+  const FLAME = `#version 300 es
+    in vec4 win; uniform vec4 cover; uniform vec2 size, shift; uniform float zoom, t, live; out vec2 q, at; flat out vec2 h; flat out float f;
+    void main() {
+      float id = float(gl_InstanceID), s = fract(id * .618034);   // each window is lit in its turn, and flickers on its own
+      float on = smoothstep(s * .7, s * .7 + .3, live), w = t * (.8 + s * .6) + id * 17.;
+      f = mix(.22, .80 + .12 * sin(w * 2.1) * sin(w * 1.3) + .08 * sin(w * 5.3 + sin(w * 1.9) * 2.) - .22 * pow(max(sin(w * .37), 0.), 24.), on);
+      h = win.zw; q = (vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.) * (h + 30.);
+      ${HERE} at = (win.xy + q - cover.zw) / cover.xy;
+      vec2 p = (at * (size + ${2 * ROOM}.) - ${ROOM}. - c) * zoom + c + shift;
+      gl_Position = vec4(p / size * vec2(2, -2) + vec2(-1, 1), 0, 1);
+    }`;
+  const LIGHT = `#version 300 es
+    precision highp float;
+    in vec2 q, at; flat in vec2 h; flat in float f; out vec4 o; uniform vec3 glow; uniform sampler2D air;
+    void main() {
+      float r = q.y < 0. ? h.x : .2;   // round arch, square sill
+      vec2 e = abs(q) - h + r; float d = length(max(e, 0.)) + min(max(e.x, e.y), 0.) - r;
+      float core = smoothstep(.6, -.7, d) * (.62 + .38 * smoothstep(-h.y, h.y, q.y)) * f, fade = max(1. - max(d, 0.) / 29., 0.);
+      float seen = 1. - textureLod(air, at, 0.).a * .8;   // fog passes in front
+      o = vec4(glow * (1. + .25 * f) * core * .95 + glow * f * fade * fade * (.30 * exp(-max(d, 0.) / 3.) + .10), core * .9) * seen;
     }`;
   const canvas = document.createElement("canvas");
   canvas.id = "skye-glass";
@@ -299,24 +398,28 @@ const pickColour = (px) => {
     return c;
   };
   const pieces = new Map(); // element -> { r: corner radius, panel, hover: 0..1 }
-  let gl = null, u = {}, baked = false, drawn = "";
+  let gl = null, glass = null, u = {}, baked = false, drawn = "";
   const startGl = () => {
     baked = false;
     gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, powerPreference: "high-performance" });
     if (!gl) return;
-    const program = gl.createProgram();
-    for (const [type, code] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(program, s);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn("[skye] glass off:", gl.getProgramInfoLog(program)); gl = null; return; }
-    gl.useProgram(program);
-    u = new Proxy({}, { get: (seen, name) => seen[name] ??= gl.getUniformLocation(program, name) });
+    const build = (vert, frag, what) => {
+      const program = gl.createProgram();
+      for (const [type, code] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(program, s);
+      }
+      gl.bindAttribLocation(program, 0, "at");
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(`[skye] ${what} off:`, gl.getProgramInfoLog(program)); return null; }
+      return { program, u: new Proxy({}, { get: (seen, name) => seen[name] ??= gl.getUniformLocation(program, name) }) };
+    };
+    glass = build(VERT, FRAG, "glass");
+    if (!glass) { gl = null; return; }
+    u = glass.u;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    const at = gl.getAttribLocation(program, "at");
-    gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const unit of [0, 1]) { // the backdrop now, and the one it is turning from
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -325,6 +428,9 @@ const pickColour = (px) => {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     }
     unit = 0;
+    startAir(build);
+    gl.useProgram(glass.program);
+    gl.uniform1i(u.air, 2);
   };
   let unit = 0, turn = 1, turnedAt = 0; // which texture holds the newest backdrop; how far the change to it has come, since when
   const TURN = .9; // seconds
@@ -351,11 +457,13 @@ const pickColour = (px) => {
     if (!gl || !pic) return;
     const W = Math.round(innerWidth * devicePixelRatio), H = Math.round(innerHeight * devicePixelRatio);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H); }
+    fitAir(soft);
     if (soft && baked) unit = 1 - unit;
     turn = soft && baked ? 0 : 1; turnedAt = performance.now();
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic);
     gl.generateMipmap(gl.TEXTURE_2D);
+    gl.useProgram(glass.program);
     gl.uniform1i(u.pic, unit); gl.uniform1i(u.was, 1 - unit);
     baked = true;
     drawn = "";
@@ -423,12 +531,155 @@ const pickColour = (px) => {
     }
     return null;
   };
+  let air = null, airShown = 0, airKey = ""; // GL parts of the living castle; airShown counts its pictures, so draw() knows when to repaint
+  // where the picture lies in the oversized backdrop (background-size: cover), as a map from 0-1 to its pixels
+  const lie = () => {
+    const w = innerWidth + 2 * ROOM, h = innerHeight + 2 * ROOM, iw = 1344, ih = 756, k = Math.max(w / iw, h / ih);
+    return [w / k, h / k, -(w - iw * k) * .5 / k, -(h - ih * k) * (isAngelic() ? .35 : .4) / k];
+  };
+  const airColours = () => {
+    if (!isLit()) return [[.38, .41, .46], [.78, .84, .96], [.84, .89, 1]];
+    const { s } = song, red = isRed(), h = red ? 2 : song.h; // light red is pink, and so is red leaning to blue
+    return [hsl(h, 10 + 28 * s, red ? 17 : 38), hsl(h, 25 + 35 * s, red ? 20 : 66), hsl(h, 20 + 70 * s, red ? 42 : 68)].map((c) => c.map((v) => v / 255));
+  };
+  const texture = (at, wrap, w, h, inner, format, data) => {
+    gl.activeTexture(gl.TEXTURE0 + at);
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, wrap);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, inner, w, h, 0, format, gl.UNSIGNED_BYTE, data);
+    return t;
+  };
+  const cloudNoise = () => { // five octaves in one tile: the shader then needs a single read
+    const N = 256, sum = new Float32Array(N * N), bytes = new Uint8Array(N * N);
+    for (let cells = 4, gain = .5; cells <= 64; cells *= 2, gain *= .5) {
+      const g = Float32Array.from({ length: cells * cells }, Math.random), size = N / cells;
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const a = Math.floor(i / size), b = Math.floor(j / size), s = (v) => v * v * (3 - 2 * v), fx = s(i / size - a), fy = s(j / size - b), a1 = (a + 1) % cells, b1 = (b + 1) % cells;
+        sum[j * N + i] += gain * ((g[b * cells + a] * (1 - fx) + g[b * cells + a1] * fx) * (1 - fy) + (g[b1 * cells + a] * (1 - fx) + g[b1 * cells + a1] * fx) * fy);
+      }
+    }
+    let lo = 9, hi = 0;
+    for (const v of sum) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    sum.forEach((v, i) => { bytes[i] = (v - lo) / (hi - lo) * 255; });
+    return bytes;
+  };
+  const cutDepth = () => { // needs the Gothic picture: branches and spires stay in front of the light because they are dark
+    const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), w = c.width = 448, h = c.height = 252;
+    g.drawImage(pictures.gothic, 0, 0, w, h);
+    const seen = g.getImageData(0, 0, w, h).data;
+    g.fillStyle = "#0f0"; g.fillRect(0, 0, w, h);
+    g.scale(w / 1344, h / 756);
+    for (const [colour, line] of DEPTH) {
+      g.fillStyle = colour; g.beginPath();
+      for (let i = 0; i < line.length; i += 2) g.lineTo(line[i], line[i + 1]);
+      g.fill();
+    }
+    const cut = g.getImageData(0, 0, w, h), d = cut.data, ramp = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
+    for (let i = 0; i < d.length; i += 4) { d[i] *= ramp(seen[i + 1], 24, 62); d[i + 1] *= ramp(seen[i + 1], 62, 112); }
+    return cut;
+  };
+  const startAir = (build) => {
+    const paint = build(VERT, AIR, "living castle"), show = paint && build(VERT, SHOW, "living castle"), flame = show && build(FLAME, LIGHT, "candles");
+    if (!flame) { air = null; texture(2, gl.CLAMP_TO_EDGE, 1, 1, gl.RGBA8, gl.RGBA, new Uint8Array(4)); return; }
+    const old = air; // a restored context goes on where it was
+    air = { t: 40, live: 0, n: 0, wait: 60 + Math.random() * 60, bolt: 9, boltX: 700, hush: 0, colours: airColours(), ...old, paint, show, flame, w: 0, h: 0, cut: false, fbo: gl.createFramebuffer(), candles: gl.createVertexArray() };
+    airKey = "";
+    air.tex = texture(2, gl.CLAMP_TO_EDGE, 1, 1, gl.RGBA8, gl.RGBA, new Uint8Array(4));
+    texture(3, gl.REPEAT, 256, 256, gl.R8, gl.RED, cloudNoise());
+    texture(4, gl.CLAMP_TO_EDGE, 1, 1, gl.RGBA8, gl.RGBA, new Uint8Array(4));
+    const quad = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+    gl.bindVertexArray(air.candles);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(CANDLES.flat()), gl.STATIC_DRAW);
+    const win = gl.getAttribLocation(flame.program, "win");
+    gl.enableVertexAttribArray(win); gl.vertexAttribPointer(win, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(win, 1);
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.useProgram(paint.program); gl.uniform1i(paint.u.noise, 3); gl.uniform1i(paint.u.depth, 4);
+    for (const p of [show, flame]) { gl.useProgram(p.program); gl.uniform1i(p.u.air, 2); }
+  };
+  const fitAir = (soft) => { // on every new backdrop: size, depth, colours
+    if (!air) return;
+    const k = Math.min(.25, 640 / (innerWidth + 2 * ROOM)), w = Math.round((innerWidth + 2 * ROOM) * k), h = Math.round((innerHeight + 2 * ROOM) * k);
+    if (w !== air.w || h !== air.h) {
+      air.w = w; air.h = h;
+      gl.activeTexture(gl.TEXTURE2);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, air.fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, air.tex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    if (!air.cut && pictures.gothic.naturalWidth) {
+      air.cut = true;
+      gl.activeTexture(gl.TEXTURE4);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cutDepth());
+    }
+    if (!soft || document.body.classList.contains("skye-away")) air.colours = airColours();
+    air.n++;
+  };
+  // one step of the slow clock (about 30 a second, none while away or still). Paused, it settles and then costs nothing.
+  const moveAir = (step) => {
+    if (!air || !isAlive()) return;
+    const on = document.body.classList.contains("skye-playing"), was = air.live, to = airColours();
+    air.live = Math.min(1, Math.max(0, was + (on ? step / 5 : -step / 3)));
+    air.t += step * air.live;
+    let moved = air.live > 0 || was > 0;
+    if (air.bolt < 3) { air.bolt += step; moved = true; }
+    else if (!isAngelic() && (air.wait -= step * air.live) <= 0) strike();
+    air.colours = air.colours.map((c, i) => c.map((v, j) => { const gap = to[i][j] - v; if (Math.abs(gap) < .002) return to[i][j]; moved = true; return v + gap * (1 - Math.exp(-step * (gap < 0 ? 12 : 2.2))); })); // the old colour goes out before the new one is up: blue and red in equal parts would be pink
+    const hush = Math.min(1, Math.max(0, air.hush + (stage.isConnected ? step : -step))); // lyrics stand before the castle: the candles burn low for them
+    if (hush !== air.hush) { air.hush = hush; moved = true; }
+    if (moved || Math.abs(x - air.x) + Math.abs(y - air.y) > .5) air.n++;
+  };
+  const strike = () => { if (air) { air.bolt = 0; air.boltX = 380 + Math.random() * 760; air.wait = 60 + Math.random() * 60; } };
+  const paintAir = () => { // the small picture of fog and light
+    if (!air) return;
+    const still = isStill(), on = isAlive(), { paint, w, h, t, bolt } = air, key = [air.n, still, on].join();
+    if (key === airKey) return;
+    airKey = key; airShown++;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, air.fbo);
+    if (!on) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return; }
+    const v = paint.u, [fog, moon] = air.colours;
+    air.x = x; air.y = y;
+    gl.viewport(0, 0, w, h); gl.disable(gl.BLEND);
+    gl.useProgram(paint.program);
+    gl.uniform4f(v.rect, 0, 0, 1, 1); gl.uniform2f(v.size, 1, 1);
+    gl.uniform4f(v.cover, ...lie()); gl.uniform2f(v.sway, x, y);
+    gl.uniform3f(v.fog, ...fog); gl.uniform3f(v.moon, ...moon);
+    // one swell of light, half a second up and two down: never a flicker (photosensitivity)
+    gl.uniform3f(v.bolt, air.boltX, 210, still || bolt > 3 ? 0 : Math.min(1, bolt / .45) ** 2 * Math.exp(-Math.max(0, bolt - .45) * 1.9));
+    gl.uniform1f(v.t, t); gl.uniform1f(v.live, still ? 1 : air.live); gl.uniform1f(v.day, isAngelic() ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.enable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+  };
+  const putAir = (v, W, H) => { gl.uniform2f(v.size, W, H); gl.uniform2f(v.shift, x, y); gl.uniform1f(v.zoom, zoom); };
+  const showAir = (W, H) => {
+    if (!air || !isAlive()) return;
+    gl.useProgram(air.show.program);
+    putAir(air.show.u, W, H); gl.uniform4f(air.show.u.rect, 0, 0, W, H);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  // shortcut: drawn over the glass, so a window under a bent rim stays straight; sample them in look() if it ever shows
+  const showCandles = (W, H) => {
+    if (!air || !isAlive() || isAngelic()) return;
+    const { program, u: v } = air.flame;
+    gl.useProgram(program); gl.bindVertexArray(air.candles);
+    putAir(v, W, H); gl.uniform4f(v.cover, ...lie());
+    gl.uniform1f(v.t, air.t); gl.uniform1f(v.live, isStill() ? 1 : air.live); gl.uniform3f(v.glow, ...air.colours[2].map((v) => v * (1 - .6 * air.hush)));
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, CANDLES.length);
+    gl.bindVertexArray(null);
+  };
+  window.skyeLive = { strike, get air() { return air; } }; // for testing
   const draw = () => {
     if (!gl || !baked) return;
+    paintAir();
     const flat = document.body.classList.contains("skye-flat"), still = isStill(), light = isAngelic(), W = innerWidth, H = innerHeight;
-    const list = [], panels = new Map(), cinema = document.querySelector(".Root__cinema-view")?.childElementCount > 0;
+    const list = [], panels = new Map(), cathedral = document.body.classList.contains("skye-cathedral"), cinema = document.querySelector(".Root__cinema-view")?.childElementCount > 0;
     const piece = (el, g, moving) => {
-      if (cinema && g.panel) return;
+      if (cathedral || cinema && g.panel) return;
       let { left, top, width, height } = el.getBoundingClientRect();
       if (moving) { const [l, t, r, b] = glide.off; left += l; top += t; width += r - l; height += b - t; }
       if (width < 8 || height < 8) return;
@@ -444,11 +695,13 @@ const pickColour = (px) => {
     }
     const age = still ? 9 : Math.min(9, (performance.now() - clickAt) / 1000), ring = age > 1.2 ? 9 : age;
     // nothing moved since the last picture: leave the canvas alone, so the graphics card has nothing to do
-    const now = [W, H, light, still, x, y, zoom * 2000, px, py, ring * 200, turn * 100, ...list.flat().map((v, i) => i % 13 > 9 ? v * 100 : v)].map((v) => Math.round(v * 10)).join();
+    const now = [W, H, light, still, airShown, x, y, zoom * 2000, px, py, ring * 200, turn * 100, ...list.flat().map((v, i) => i % 13 > 9 ? v * 100 : v)].map((v) => Math.round(v * 10)).join();
     if (now === drawn) return;
     drawn = now;
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (!list.length) return;
+    showAir(W, H);
+    if (!list.length) return showCandles(W, H);
+    gl.useProgram(glass.program);
     gl.uniform2f(u.size, W, H); gl.uniform1f(u.dpr, devicePixelRatio);
     gl.uniform2f(u.shift, x, y); gl.uniform1f(u.zoom, zoom);
     gl.uniform2f(u.mouse, px, py); gl.uniform1f(u.light, still ? 0 : 1);
@@ -461,6 +714,7 @@ const pickColour = (px) => {
       gl.uniform1f(u.alpha, p[10]); gl.uniform1f(u.hover, p[11]); gl.uniform1f(u.raise, p[12]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
+    showCandles(W, H);
   };
   const tick = (now) => {
     const still = isStill(), away = document.body.classList.contains("skye-away"), drifting = !still && !away;
@@ -471,6 +725,7 @@ const pickColour = (px) => {
     last = now;
     if (drifting && (slow += dt) > .03) {
       if (document.body.classList.contains("skye-playing")) breath += slow;
+      moveAir(slow);
       drift += slow; slow = 0;
       dust.children[0].style.transform = `translate3d(0, ${-(drift * 480 / 46 % 480)}px, 0)`;
       dust.children[1].style.transform = `translate3d(0, ${-(drift * 6 % 480)}px, 0)`;
@@ -516,7 +771,13 @@ const pickColour = (px) => {
   document.body.classList.toggle("skye-gl", !!gl); // user.css leaves the hover plate to the gliding glass
   glassReady = bake;
   requestAnimationFrame(tick);
-
+  whenPlayer(() => { if (gl && air) try { // without WebGL the picture simply stays still, as before
+    new Spicetify.Menu.Item("Living castle", isAlive(), (item) => {
+      localStorage.setItem(QUIET, isAlive() ? "1" : "0");
+      item.setState(isAlive());
+      air.n++; wake();
+    }).register();
+  } catch (e) { console.warn("[skye] no castle switch", e); } });
 
   // ---- playing state (gates the progress-bar sheen animation) ----
   whenPlayer(() => {

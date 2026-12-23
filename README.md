@@ -1,17 +1,31 @@
 # Skye
 
-A Spicetify theme with two worlds, one click apart: a **Gothic** cathedral night and an **Angelic** ivory sky.
+<img src="card.jpg" alt="Skye: a gothic castle on one half, an angel wing on the other" width="420">
+
+**Two themes in one, plus features Spotify doesn't have.** A black castle night or an ivory sky. One button switches between them.
 
 ![Skye in Gothic mode](preview.png)
 *Example picture: playlists, songs and covers are made up, and small details may differ from the real thing.*
 
-## Features
-- **Gothic / Angelic**: the moon or halo button in the top bar. Your choice is remembered.
-- **Liquid glass**: buttons, cards and song rows bend the picture behind them. Off switch: profile menu > *Liquid glass*.
+## What you get
+
+**Features Spotify doesn't have**
 - **Star ratings**: hover a song in a list and click a star, use the stars in the player, or right-click > *Rate*. The same star again clears it.
-- **Best-songs queue**: the list-with-a-star button in the player fills your queue with your 4 and 5 star songs. Press it again to get your old queue back.
-- **Tap-to-sync lyrics maker**: the quill button in the top bar. Paste lyrics, tap a key on each line, get synced lyrics (or copy them as .lrc).
-- Three accent colours: `skye` (silver), `ember` (crimson), `violet-night` (violet).
+- **Best-songs queue**: one button in the player fills your queue with your 4 and 5 star songs. Press it again to get your old queue back.
+- **Lyrics maker**: no synced lyrics for a song? Press the quill button in the top bar, paste the words and tap a key on each line. Copy them as .lrc, or save them into Lyrics Plus.
+
+**The look**
+- **Gothic / Angelic**: the moon or halo button in the top bar changes everything: background, colours, glass and icons. Your choice is remembered.
+- **Liquid glass**: buttons, cards and song rows really bend the picture behind them, and the hover glides from song to song.
+- **A living background**: it drifts slowly, follows your mouse a little and picks up a faint tint from the album cover.
+- **Every page**: home, playlists, search, library, queue, lyrics, menus and Marketplace are all themed.
+- **Three accent colours**: `skye` (silver), `ember` (crimson) and `violet-night` (violet).
+
+**Made to stay smooth**
+- The glass is drawn on your graphics card in one go, and rests when nothing moves.
+- *Liquid glass* and *Skye animations* each have an off switch in the profile menu.
+
+**Optional extra:** a matching Lyrics Plus with more lyrics sources and line looping, so you can repeat one part of a song. It needs a few steps by hand, see below.
 
 ## Install
 **Marketplace:** open Marketplace in Spotify > Themes, set *Sort by* to **Newest**, search for *Skye*, press Install and let Spotify reload.

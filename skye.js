@@ -916,9 +916,8 @@ const pickColour = (px) => {
     pulse("skye-enter", 2500); cascade(document.body); // first page, slower to load
   };
   watchPages();
-  document.body.classList.toggle("skye-away", !document.hasFocus());
-  addEventListener("blur", () => document.body.classList.add("skye-away"));
-  addEventListener("focus", () => { document.body.classList.remove("skye-away"); wake(); });
+  const away = () => { document.body.classList.toggle("skye-away", document.hidden); if (!document.hidden) wake(); }; // hidden, not merely behind another window: it is watched on a second monitor
+  away(); document.addEventListener("visibilitychange", away);
 
   // ---- the song's colour, read from its cover once per song ----
   const cover = (item) => {

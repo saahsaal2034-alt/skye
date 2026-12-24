@@ -1997,7 +1997,7 @@ body.skye-angelic .skye-toggle { color: #5c4213 !important; }
 /* ==========================================================================
    MOTION. Uses translate / scale / rotate / opacity, so it runs on the GPU and never fights
    Spotify's own `transform`. Classes come from skye.js:
-   skye-enter (page opened), skye-song (track changed), skye-playing, skye-away (window unfocused), skye-still (off).
+   skye-enter (page opened), skye-song (track changed), skye-playing, skye-away (window hidden), skye-still (off).
    ========================================================================== */
 @keyframes skye-rise  { from { opacity: 0; translate: 0 22px; } }
 @keyframes skye-fade  { from { opacity: 0; } }

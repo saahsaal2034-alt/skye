@@ -303,7 +303,7 @@ function skyeInk() {
   };
   const put = (x, y, size, alpha) => { if (alpha > 0.01) { air.globalAlpha = Math.min(1, alpha); air.drawImage(dot, x - size / 2, y - size / 2, size, size); } };
   // ---- one clock for everything that moves. Each animation on its own made Spotify redraw the whole window at the monitor's full rate; now one picture shows them all ----
-  const acts = new Set(), FRAME = 11; // FRAME: ms to wait before asking for the next picture, 60 to 75 a second on any monitor
+  const acts = new Set(), FRAME = 14; // FRAME: ms to wait before asking for the next picture, about 60 a second on a fast monitor
   const beat = window.skyeBeat = { on: false, next: null }; // next: the castle (skye.js) waiting to be drawn in the same picture
   const fly = (now) => {
     const gone = Math.max(0, now - then);
@@ -323,7 +323,7 @@ function skyeInk() {
     }
     if (!glow.hidden) glimmer(now);
     beat.on = [...acts, ...sparks, ...lamps].some((x) => moving || !x.song); // paused: what follows the song needs no pictures
-    if (beat.on) setTimeout(() => requestAnimationFrame(fly), has("skye-away") ? 45 : sky.hidden ? 28 : FRAME); // sparks fly fast; without one, 30 a second look the same; behind your game 20
+    if (beat.on) setTimeout(() => requestAnimationFrame(fly), sky.hidden ? 28 : FRAME); // sparks fly fast; without one, 30 a second look the same
   };
   const wake = () => { if (!beat.on) { beat.on = true; then = performance.now(); requestAnimationFrame(fly); } };
   /** runs an animation on that clock. song: it stops when the music does */

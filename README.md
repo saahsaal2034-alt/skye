@@ -17,7 +17,7 @@
 **The look**
 - **Gothic / Angelic**: the moon or halo button in the top bar changes everything: background, colours, glass and icons. Your choice is remembered.
 - **Lit by the song**: in Gothic, the castle, the glass and the buttons take the colour of the cover that is playing. Off switch: profile menu > *Song colours*.
-- **Living castle**: fog, moonlight and candles in the windows while music plays. It rests while another window is in front.
+- **Living castle**: fog, moonlight and candles in the windows while music plays. It rests while Spotify is hidden, and keeps moving on your second monitor while you play.
 - **Cathedral mode**: one button and only the castle, a small cover and the sung line remain. Escape leaves.
 - **Song entrance and candlelight**: a new song arrives with its light and title; light follows your mouse. Each has a switch in the profile menu.
 - **Handwritten lyrics**: press the pen in the player and the song writes itself across Home and your playlists in gothic calligraphy: loud words strike with sparks, quiet ones are breathed, all of it on the beat (songs with synced lyrics; if Spotify has none, the title and artist are sent to lrclib.net). Uses Windows' Gabriola font.

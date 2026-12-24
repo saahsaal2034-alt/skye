@@ -3073,11 +3073,6 @@ select:not(._):focus-visible,
 
 /* ---------- Handwritten lyrics over Home and playlists (skye-ink.js) ---------- */
 #skye-ink { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; contain: strict; }
-.skye-ink-line { position: absolute; font-family: "Ink Free", "Segoe Print", "Segoe UI", cursive; font-weight: 400; line-height: 1.3; color: var(--skye-strong); }
-.skye-ink-line span {
-  position: absolute; translate: -50% -50%; white-space: nowrap;
-  text-shadow: 0 0 3px rgba(var(--skye-bg-rgb), .9), 0 2px 16px rgba(var(--skye-bg-rgb), .85);
-}
 
 /* ==========================================================================
    AURA (skye-aura.js, skye-ink.js): song entrance, touch, cathedral mode, living ink
@@ -3238,38 +3233,14 @@ body.skye-away #skye-stage .words, body.skye-away #skye-stage .keys { transition
 
 /* ---------- Aura: the words. Handwriting (skye-ink.js) and the line being sung (Lyrics Plus) ---------- */
 
-/* one word in its own box; 1.3 lines high */
-.skye-ink-line span { left: 50%; top: 50%; }
-
-/* fresh ink. Gothic: white letters in a coloured light (a red letter fading to white would pass through pink); Angelic: gold that dries dark */
-body { --ink-core: 255, 250, 240; }
-body.skye-angelic { --ink-core: var(--skye-accent-rgb); }   /* a pale core would look like a bubble on cream */
-.skye-ink-line span::after {
-  content: attr(data-word); position: absolute; left: 0; top: 0; opacity: 0; color: var(--skye-strong);
-  text-shadow: 0 0 .03em rgb(var(--skye-accent-rgb)), 0 0 .07em rgba(var(--skye-accent-rgb), .9), 0 0 .16em rgba(var(--skye-accent-rgb), .7);   /* short: the wipe would cut a wide glow with a straight edge */
-}
-body.skye-angelic .skye-ink-line span::after { color: var(--skye-accent-ink); }
-/* the point of light on the pen */
-.skye-ink-line > i {
-  position: absolute; left: -.6em; top: -.6em; width: 1.2em; height: 1.2em; opacity: 0;
-  background:
-    radial-gradient(circle, rgb(var(--ink-core)) 0 2.2%, rgba(var(--ink-core), .55) 4%, transparent 9%),
-    radial-gradient(closest-side, rgba(var(--skye-accent-rgb), .62), rgba(var(--skye-accent-rgb), .20) 38%, rgba(var(--skye-accent-rgb), .05) 70%, transparent);
-}
-/* what the old line leaves */
+/* handwriting. Its words live in shadow roots with a sheet of their own (in skye-ink.js), out of reach of Spotify's thousands of rules:
+   those were tried again for every moving word on every frame. Only the layers and the ink's colours are here */
+body { --ink-core: 255, 250, 240; }   /* Gothic: white letters in a coloured light (a red letter fading to white would pass through pink) */
+body.skye-angelic { --ink-core: var(--skye-accent-rgb); }   /* gold that dries dark: a pale core would look like a bubble on cream */
+#skye-ink-glow { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict; }   /* behind the interface, like the song entrance */
 #skye-ash { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; contain: strict; }
-.skye-ink-fire span { color: var(--skye-accent); text-shadow: 0 0 .02em rgb(var(--skye-accent-rgb)), 0 0 .08em rgba(var(--skye-accent-rgb), .55); }
-/* eaten paper: the letters drift up behind still holes, so they crumble as they rise. One element, gone in 1.4 s */
-body:not(.skye-angelic) .skye-ink-fire {
-  --hole: transparent 0 14%, #000 56%;
-  --holes: radial-gradient(48% 30% at 30% 40%, var(--hole)) 0 0 / 23px 31px, radial-gradient(30% 50% at 62% 55%, var(--hole)) 5px 9px / 41px 29px, radial-gradient(60% 36% at 45% 60%, var(--hole)) 11px 3px / 59px 47px, radial-gradient(26% 44% at 70% 30%, var(--hole)) 0 13px / 37px 61px;
-  -webkit-mask: var(--holes); mask: var(--holes); -webkit-mask-composite: source-in; mask-composite: intersect;
-}
-.skye-ink-fire span::after { content: none; }
-#skye-ash > i {
-  position: absolute; width: 22px; height: 22px; margin: -11px; opacity: 0;
-  background: radial-gradient(closest-side, rgb(var(--ink-core)) 0 12%, rgba(var(--skye-accent-rgb), .95) 24%, rgba(var(--skye-accent-rgb), .25) 48%, transparent);
-}
+#skye-ink-sparks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+#skye-ink-sparks[hidden] { display: none; }
 
 /* ---------- Lyrics screen (Lyrics Plus): the cover melted into colour, bold words down the middle, a card on the left ----------
    For speed: only opacity and transform move here. No masks, filters or blur on anything that moves. */

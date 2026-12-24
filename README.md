@@ -20,7 +20,7 @@
 - **Living castle**: fog, moonlight and candles in the windows while music plays. It rests while another window is in front.
 - **Cathedral mode**: one button and only the castle, a small cover and the sung line remain. Escape leaves.
 - **Song entrance and candlelight**: a new song arrives with its light and title; light follows your mouse. Each has a switch in the profile menu.
-- **Handwritten lyrics**: press the pen in the player and the song writes itself across Home and your playlists (songs with synced lyrics; if Spotify has none, the title and artist are sent to lrclib.net). Uses Windows' Ink Free font.
+- **Handwritten lyrics**: press the pen in the player and the song writes itself across Home and your playlists in gothic calligraphy: loud words strike with sparks, quiet ones are breathed, all of it on the beat (songs with synced lyrics; if Spotify has none, the title and artist are sent to lrclib.net). Uses Windows' Gabriola font.
 - **Lyrics screen**: a cover card with controls beside large lyrics (needs Lyrics Plus, which comes with Spicetify).
 - **Liquid glass**: buttons, cards and song rows really bend the picture behind them, and the hover glides from song to song.
 - **A living background**: it drifts slowly and follows your mouse a little.

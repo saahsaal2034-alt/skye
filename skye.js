@@ -564,7 +564,7 @@ const pickColour = (px) => {
   let mx = -999, my = -999, px = -999, py = -999, vx = 0, vy = 0; // pointer, and the droplet that chases it on a spring
   let clickX = 0, clickY = 0, clickAt = -1e9, last = 0, awake = 0;
   let rest = 0, scrolled = -1e9, slow = 0, drift = 0;
-  const wake = (ms = 900) => {
+  const wake = (ms = 600) => {
     awake = Math.max(awake, performance.now() + ms);
     if (rest) { clearTimeout(rest); rest = 0; requestAnimationFrame(tick); }
   };
@@ -791,17 +791,27 @@ const pickColour = (px) => {
     }
     showCandles(W, H);
   };
+  // The sheen on the progress bar and the ring round the play button (user.css), in the castle's picture. As CSS animations, even
+  // stepped ones, they had the whole window drawn at the monitor's full rate for as long as music played.
+  const small = [[".Root__now-playing-bar [data-testid='playback-progressbar'] .x-progressBar-fillColor", "--skye-sheen", () => breath % 5 / 5], ["[data-testid='control-button-playpause']", "--skye-ring", () => Math.min(1, breath % 3 / 2.1)]];
+  const shimmer = () => { for (const s of small) { if (!s[3]?.isConnected) s[3] = document.querySelector(s[0]); s[3]?.style.setProperty(s[1], s[2]().toFixed(3)); } };
+  // does this transition or animation move a sheet of glass? Only then must the glass follow it at full speed
+  const shifts = ({ type, target, pseudoElement, propertyName: name }) => {
+    if (pseudoElement || !target.contains) return false;
+    if (type === "animationstart" || /^(transform|translate|scale|rotate)$/.test(name)) return [...pieces.keys(), glide.el].some((el) => el && target.contains(el));
+    return /^(width|height|m(in|ax)-|margin|padding|flex|grid|inset|top|left|right|bottom|.*gap)/.test(name) && !target.closest("[data-testid$='progressbar'], [data-testid$='progress-bar'], .progress-bar, .lyrics-lyricsContainer-LyricsContainer");
+  };
   // while the drawn lyrics (skye-ink.js) move, in their picture: two clocks made Spotify draw everything twice
   const soon = () => { const b = window.skyeBeat; if (b?.on) b.next = tick; else requestAnimationFrame(tick); };
   const tick = (now) => {
     const still = isStill(), away = document.body.classList.contains("skye-away"), drifting = !still && !away;
-    // no frames are asked for while nothing moves; the slow backdrop needs about 30 a second, and none behind another window
+    // no frames are asked for while nothing moves; the slow backdrop needs about 20 a second, 12 once you have not touched Spotify for ten seconds, and none behind another window
     if (now < awake) setTimeout(soon, 12); // 60 to 75 a second: on a page as big as Home every picture costs 3 ms and more
-    else rest = setTimeout(() => { rest = 0; soon(); }, drifting ? 30 : 500);
-    const dt = Math.min(.034, (now - last) / 1000), ease = (k) => 1 - Math.exp(-dt * k);
+    else rest = setTimeout(() => { rest = 0; soon(); }, !drifting ? 500 : now - awake > 1e4 ? 80 : 46);
+    const dt = Math.min(.1, (now - last) / 1000), ease = (k) => 1 - Math.exp(-dt * k);
     last = now;
-    if (drifting && (slow += dt) > .03) {
-      if (document.body.classList.contains("skye-playing")) breath += slow;
+    if (drifting && (slow += dt) > .045) {
+      if (document.body.classList.contains("skye-playing")) { breath += slow; shimmer(); }
       moveAir(slow);
       drift += slow; slow = 0;
       dust.children[0].style.transform = `translate3d(0, ${-(drift * 480 / 46 % 480)}px, 0)`;
@@ -840,7 +850,7 @@ const pickColour = (px) => {
   addEventListener("pointerdown", (e) => { clickX = e.clientX; clickY = e.clientY; clickAt = performance.now(); wake(1300); }, { passive: true });
   for (const type of ["scroll", "wheel", "keydown", "transitionrun", "animationstart"]) document.addEventListener(type, (e) => {
     if (type === "scroll") { scrolled = performance.now(); aim = true; pageMoved(e.target); }
-    else if (type.length > 7 && (document.body.classList.contains("skye-away") || e.target.closest?.(".lyrics-lyricsContainer-LyricsContainer"))) return; // moving lyrics need no new castle, nor do Spotify's own small animations behind another window
+    else if (type.length > 7 && (document.body.classList.contains("skye-away") || !shifts(e))) return;
     wake();
   }, { passive: true, capture: true });
   let resizeTimer = 0;

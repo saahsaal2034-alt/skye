@@ -174,7 +174,7 @@ if (typeof module !== "undefined") module.exports = SkyeLyricsCore;
 
   // ---- state ----
   let open = false, song = "", versions = [], pick = "", shift = 0; // pick: the version you chose yourself; shift: + = earlier
-  let lines = [], rows = [], now = -1, frame = 0, idle = 0, freeUntil = 0, freeTimer = 0, slide = null;
+  let lines = [], rows = [], now = -1, frame = 0, nap = 0, idle = 0, freeUntil = 0, freeTimer = 0, slide = null;
   const still = () => document.body.classList.contains("skye-still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const tell = (text) => { say.textContent = text; say.hidden = !text; scroller.hidden = !!text; };
@@ -262,9 +262,17 @@ if (typeof module !== "undefined") module.exports = SkyeLyricsCore;
       f.lit.style.transform = `translateX(${-f.dir * (1 - p) * 100}%)`;
     }
   };
-  const loop = () => { draw(); frame = open && lines.length && P.isPlaying() ? requestAnimationFrame(loop) : 0; };
+  // words fill at 60 to 75 pictures a second; whole lines need none until just before the next one is due (a look every 0.1 s catches a seek)
+  const until = () => rows[now]?.fills?.length ? 11 : Math.min(100, (lines[now + 1]?.at ?? Infinity) - LEAD - P.getProgress() - shift - 25);
+  const next = () => { frame = requestAnimationFrame(loop); };
+  const loop = () => {
+    draw(); frame = 0;
+    if (!open || !lines.length || !P.isPlaying()) return;
+    const ms = until();
+    if (ms > 0) nap = setTimeout(next, ms); else next();
+  };
   const run = () => {
-    cancelAnimationFrame(frame); clearInterval(idle); frame = idle = 0;
+    cancelAnimationFrame(frame); clearTimeout(nap); clearInterval(idle); frame = nap = idle = 0;
     if (!open || !lines.length) return;
     if (P.isPlaying()) frame = requestAnimationFrame(loop);
     else { draw(); idle = setInterval(() => (P.isPlaying() ? run() : draw()), 250); } // paused: Spotify reports no seek then, so look now and again

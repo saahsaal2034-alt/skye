@@ -265,7 +265,8 @@ function skyeInk() {
     }
     return (room = { line, at: performance.now(), box, covered: skyeInkCore.chart(rects, box.width, box.height) });
   };
-  const sweep = (el, ms) => setTimeout(() => el.remove(), ms); // not onfinish: a window in the background may never report it
+  const drop = (el) => { const all = el.getAnimations({ subtree: true }); el.remove(); for (const a of all) a.cancel(); }; // the page keeps a removed word for as long as one of its paused animations is not cancelled
+  const sweep = (el, ms) => setTimeout(() => drop(el), ms); // not onfinish: a window in the background may never report it
   // ---- sparks: each is { draw(now) -> false when it is over }. The canvas sleeps when there are none ----
   const sparks = new Set(), dot = document.createElement("canvas");
   let tint = "", heard = 0, then = 0; // heard: a clock that stops with the music
@@ -311,9 +312,9 @@ function skyeInk() {
     if (moving) heard += Math.min(100, gone);
     for (const act of acts) {
       if (act.song && !moving) continue;
-      if (act.a.playState === "idle" || !act.a.effect.target?.isConnected) { acts.delete(act); continue; } // cancelled, or its word is gone
+      if (act.a.playState === "idle" || !act.a.effect.target?.isConnected) { acts.delete(act); act.a.cancel(); continue; } // cancelled, or its word is gone
       act.a.currentTime = act.at = Math.min(act.at + gone, act.end);
-      if (act.at >= act.end) acts.delete(act);
+      if (act.at >= act.end) { acts.delete(act); if (!act.fill) act.a.cancel(); } // drop() finds only those that still show something
     }
     if (!sky.hidden) {
       air.clearRect(0, 0, sky.width, sky.height);
@@ -326,7 +327,7 @@ function skyeInk() {
   };
   const wake = () => { if (!beat.on) { beat.on = true; then = performance.now(); requestAnimationFrame(fly); } };
   /** runs an animation on that clock. song: it stops when the music does */
-  const play = (a, at = 0, song = false) => { a.pause(); a.currentTime = at; acts.add({ a, at, song, end: a.effect.getComputedTiming().endTime }); wake(); return a; };
+  const play = (a, at = 0, song = false) => { a.pause(); a.currentTime = at; acts.add({ a, at, song, end: a.effect.getComputedTiming().endTime, fill: /forwards|both/.test(a.effect.getTiming().fill) }); wake(); return a; };
   const fit = () => { if (sky.width !== innerWidth || sky.height !== innerHeight) { sky.width = innerWidth; sky.height = innerHeight; } };
   const light = (draw, song = false) => {
     const s = { draw, song, remove: () => sparks.delete(s) };
@@ -387,7 +388,7 @@ function skyeInk() {
     }
     if (!el) return;
     el.dataset.gone = "1";
-    if (has("skye-still")) return el.remove();
+    if (has("skye-still")) return drop(el);
     if (sung && !calm()) return burn(el, word, spot);
     play(el.animate({ opacity: [1, 0] }, { duration: 420, easing: "ease-out", fill: "forwards" }));
     sweep(el, 430);

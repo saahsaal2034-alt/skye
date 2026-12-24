@@ -151,8 +151,8 @@ function skyeInk() {
     .strike { font-feature-settings: "ss06"; }
     .strike.other { font-feature-settings: "ss07"; }
     .breath span { opacity: .82; }
-    .lamp { position: absolute; opacity: 0; background: radial-gradient(closest-side, rgba(var(--skye-accent-rgb), .72), rgba(var(--skye-accent-rgb), .34) 36%, rgba(var(--skye-accent-rgb), .1) 68%, transparent); }
-    :host(.up) .lamp { background: radial-gradient(closest-side, rgba(var(--skye-bg-rgb), .9), rgba(var(--skye-bg-rgb), .5) 34%, rgba(var(--skye-accent-rgb), .2) 60%, transparent); }
+    .line span::after { will-change: opacity; }
+    .line, .line span { will-change: scale, translate, opacity; }   /* moved as a picture, not drawn again at every size */
     .fire span { color: var(--skye-accent); text-shadow: 0 0 .02em rgb(var(--skye-accent-rgb)), 0 0 .08em rgba(var(--skye-accent-rgb), .55); }
     .fire span::after { content: none; }
     /* eaten paper: the letters drift up behind still holes, so they crumble as they rise. One element, gone in 1.3 s */
@@ -168,14 +168,15 @@ function skyeInk() {
     root.adoptedStyleSheets = [sheet];
     return root;
   };
-  const glow = layer("skye-ink-glow"); // the light a word throws into the room: behind the whole interface
+  const glow = document.createElement("canvas"), haze = glow.getContext("2d"); // the light words throw into the room, behind the whole interface. Soft, so an eighth of the size will do: a window-wide layer per word filled the graphics memory
+  glow.id = "skye-ink-glow"; glow.hidden = true; glow.setAttribute("aria-hidden", "true");
   const ash = layer("skye-ash"); // what is left of the last words; under the page, so new ones stay readable
   const page = layer("skye-ink");
   const sky = document.createElement("canvas"), air = sky.getContext("2d"); // every spark, on one canvas: as elements each one was restyled every frame
   sky.id = "skye-ink-sparks";
   sky.setAttribute("aria-hidden", "true");
   sky.hidden = true;
-  document.body.append(glow.host, ash.host, page.host, sky);
+  document.body.append(glow, ash.host, page.host, sky);
   const pen = document.createElement("canvas").getContext("2d");
   const note = (o) => localStorage.setItem("skye:ink-check", JSON.stringify({ at: new Date().toISOString(), ...o }));
 
@@ -272,28 +273,70 @@ function skyeInk() {
   const dip = () => { // the light in this song's colour
     const style = getComputedStyle(page.host), accent = style.getPropertyValue("--skye-accent-rgb").trim(), core = style.getPropertyValue("--ink-core").trim(), key = `${accent}|${core}`;
     if (key === tint) return;
-    tint = key;
+    tint = key; screw();
     const c = dot.getContext("2d"), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
     for (const [at, rgb, a] of [[0, core, 1], [0.1, core, 0.9], [0.2, accent, 0.75], [0.42, accent, 0.24], [0.7, accent, 0.06], [1, accent, 0]]) g.addColorStop(at, `rgba(${rgb},${a})`);
     c.clearRect(0, 0, 64, 64); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   };
-  const put = (x, y, size, alpha) => { if (alpha > 0.01) { air.globalAlpha = Math.min(1, alpha); air.drawImage(dot, x - size / 2, y - size / 2, size, size); } };
-  const fly = (now) => {
-    if (moving) heard += Math.min(100, now - then);
-    then = now;
-    air.clearRect(0, 0, sky.width, sky.height);
-    for (const s of sparks) if (!s.draw(now)) sparks.delete(s);
-    if (sparks.size) requestAnimationFrame(fly); else sky.hidden = true;
+  const bulb = document.createElement("canvas"), lamps = new Set(), SOFT = 8; // lamps: { x, y, w, h, room, all, born, from, out }
+  bulb.width = bulb.height = 64;
+  const screw = () => { // the lamp in this mode's colours
+    const style = getComputedStyle(page.host), [accent, paper] = ["accent", "bg"].map((n) => style.getPropertyValue(`--skye-${n}-rgb`).trim()), c = bulb.getContext("2d"), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    for (const [at, rgb, a] of has("skye-angelic") ? [[0, paper, 0.9], [0.34, paper, 0.5], [0.6, accent, 0.2], [1, accent, 0]] : [[0, accent, 0.72], [0.36, accent, 0.34], [0.68, accent, 0.1], [1, accent, 0]]) g.addColorStop(at, `rgba(${rgb},${a})`);
+    c.clearRect(0, 0, 64, 64); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   };
+  /** how bright a lamp is now; its road is a list of { v, offset } */
+  const shine = ({ room, all, born }) => {
+    const t = Math.min(1, Math.max(0, (heard - born) / all)), i = Math.max(1, room.findIndex((k) => k.offset >= t)), a = room[i - 1], b = room[i];
+    return Math.min(1, a.v + (b.v - a.v) * Math.min(1, Math.max(0, (t - a.offset) / (b.offset - a.offset || 1))));
+  };
+  const glimmer = (now) => {
+    haze.clearRect(0, 0, glow.width, glow.height);
+    for (const l of lamps) {
+      const left = l.out ? 1 - (now - l.out) / 600 : 1;
+      if (left <= 0) { lamps.delete(l); continue; }
+      haze.globalAlpha = l.out ? l.from * left * left : shine(l);
+      haze.drawImage(bulb, (l.x - l.w / 2) / SOFT, (l.y - l.h / 2) / SOFT, l.w / SOFT, l.h / SOFT);
+    }
+    if (!lamps.size) glow.hidden = true;
+  };
+  const put = (x, y, size, alpha) => { if (alpha > 0.01) { air.globalAlpha = Math.min(1, alpha); air.drawImage(dot, x - size / 2, y - size / 2, size, size); } };
+  // ---- one clock for everything that moves. Each animation on its own made Spotify redraw the whole window at the monitor's full rate; now one picture shows them all ----
+  const acts = new Set(), FRAME = 11; // FRAME: ms to wait before asking for the next picture, 60 to 75 a second on any monitor
+  const beat = window.skyeBeat = { on: false, next: null }; // next: the castle (skye.js) waiting to be drawn in the same picture
+  const fly = (now) => {
+    const gone = Math.max(0, now - then);
+    then = now;
+    const castle = beat.next; beat.next = null; castle?.(now);
+    if (moving) heard += Math.min(100, gone);
+    for (const act of acts) {
+      if (act.song && !moving) continue;
+      if (act.a.playState === "idle" || !act.a.effect.target?.isConnected) { acts.delete(act); continue; } // cancelled, or its word is gone
+      act.a.currentTime = act.at = Math.min(act.at + gone, act.end);
+      if (act.at >= act.end) acts.delete(act);
+    }
+    if (!sky.hidden) {
+      air.clearRect(0, 0, sky.width, sky.height);
+      for (const s of sparks) if (!s.draw(now)) sparks.delete(s);
+      if (!sparks.size) sky.hidden = true;
+    }
+    if (!glow.hidden) glimmer(now);
+    beat.on = [...acts, ...sparks, ...lamps].some((x) => moving || !x.song); // paused: what follows the song needs no pictures
+    if (beat.on) setTimeout(() => requestAnimationFrame(fly), has("skye-away") ? 45 : sky.hidden ? 28 : FRAME); // sparks fly fast; without one, 30 a second look the same; behind your game 20
+  };
+  const wake = () => { if (!beat.on) { beat.on = true; then = performance.now(); requestAnimationFrame(fly); } };
+  /** runs an animation on that clock. song: it stops when the music does */
+  const play = (a, at = 0, song = false) => { a.pause(); a.currentTime = at; acts.add({ a, at, song, end: a.effect.getComputedTiming().endTime }); wake(); return a; };
   const fit = () => { if (sky.width !== innerWidth || sky.height !== innerHeight) { sky.width = innerWidth; sky.height = innerHeight; } };
-  const light = (draw) => {
-    const s = { draw, remove: () => sparks.delete(s) };
+  const light = (draw, song = false) => {
+    const s = { draw, song, remove: () => sparks.delete(s) };
     sparks.add(s);
     if (sky.hidden) {
       fit();
       air.globalCompositeOperation = has("skye-angelic") ? "source-over" : "lighter";
-      dip(); sky.hidden = false; then = performance.now(); requestAnimationFrame(fly);
+      dip(); sky.hidden = false;
     }
+    wake();
     return s;
   };
   /** "up": they rise from a burning word; "out": a struck word throws them */
@@ -316,8 +359,8 @@ function skyeInk() {
     const { size } = spot, up = has("skye-angelic"), soft = word.kind === "breath", turn = (Math.random() < 0.5 ? -1 : 1) * 2.5, to = word.way === "sink" ? 1 : -1;
     if (soft) {
       ash.append(el);
-      el.animate({ opacity: [1, 0] }, { duration: 1100, easing: "ease-out", fill: "both" });
-      el.animate({ translate: ["0 0", `${turn * 6}px ${to * size * 0.45}px`] }, { duration: 1100, easing: "ease-out", fill: "both", composite: "add" }); // on top of where the music left it
+      play(el.animate({ opacity: [1, 0] }, { duration: 1100, easing: "ease-out", fill: "both" }));
+      play(el.animate({ translate: ["0 0", `${turn * 6}px ${to * size * 0.45}px`] }, { duration: 1100, easing: "ease-out", fill: "both", composite: "add" })); // on top of where the music left it
       return sweep(el, 1120);
     }
     const now = getComputedStyle(el), at = { translate: now.translate, scale: now.scale }; // where the music left it
@@ -326,34 +369,34 @@ function skyeInk() {
     const fire = el.cloneNode(true);
     fire.classList.add("fire");
     ash.append(el, fire);
-    el.animate({ opacity: [1, 0] }, { duration: up ? 240 : 90, fill: "both" }); // white must not linger over the red: together they are pink
+    play(el.animate({ opacity: [1, 0] }, { duration: up ? 240 : 90, fill: "both" })); // white must not linger over the red: together they are pink
     const slow = { duration: up ? 1250 : 1050, easing: "ease-out", fill: "both" };
-    fire.animate(up ? { opacity: [0, 0.9, 0], offset: [0, 0.2, 1] } : { opacity: [0, 1, 0.55, 0], offset: [0, 0.16, 0.5, 1] }, slow);
-    fire.animate(up
+    play(fire.animate(up ? { opacity: [0, 0.9, 0], offset: [0, 0.2, 1] } : { opacity: [0, 1, 0.55, 0], offset: [0, 0.16, 0.5, 1] }, slow));
+    play(fire.animate(up
       ? { translate: ["0 0", `0 ${to * size * 0.1}px`, `0 ${to * size * 0.7}px`], offset: [0, 0.2, 1] }
       : { translate: ["0 0", "0 0", `0 ${to * size * 0.08}px`, `0 ${to * size * 0.35}px`], rotate: ["0deg", "0deg", `${turn / 3}deg`, `${turn}deg`], offset: [0, 0.16, 0.5, 1] },
-    { ...slow, composite: "add" });
+    { ...slow, composite: "add" }));
     sweep(el, 1300); sweep(fire, 1300);
     embers(spot, word.kind === "strike" ? 16 : 8, "up");
   };
   const leave = ({ el, spot, lamp, tips, sparks, word }, sung) => {
     for (const t of [...(tips ?? []), ...(sparks ?? [])]) t.remove();
     if (lamp) {
-      lamp.animate({ opacity: [getComputedStyle(lamp).opacity, 0] }, { duration: 600, easing: "ease-out", fill: "forwards" });
-      sweep(lamp, 610);
+      lamp.from = shine(lamp); lamp.out = performance.now(); lamp.song = false;
+      wake();
     }
     if (!el) return;
     el.dataset.gone = "1";
     if (has("skye-still")) return el.remove();
     if (sung && !calm()) return burn(el, word, spot);
-    el.animate({ opacity: [1, 0] }, { duration: 420, easing: "ease-out", fill: "forwards" });
+    play(el.animate({ opacity: [1, 0] }, { duration: 420, easing: "ease-out", fill: "forwards" }));
     sweep(el, 430);
   };
   const clear = () => { for (const word of shown.values()) leave(word); shown.clear(); };
   /** the words on the page step aside and do not come back: the page moved under them */
   const aside = () => { for (const [word, on] of shown) { leave(on); shown.set(word, {}); } };
   /** follows the pen: starts where the song is, stops and goes on with it */
-  const follow = (a, at) => { a.id = "ink"; a.currentTime = at; if (!moving) a.pause(); };
+  const follow = (a, at) => play(a, at, true);
   const LEAD = 260; // the light sets off this long before the word, to arrive on it
   /** a spark with a tail flies from the last word to this one, writes it, and lifts off. x, y: the word's middle, turn: its slope, at: song time since the word began */
   const comet = (word, { x, y, w, size }, turn, from, dir, write, at) => {
@@ -375,7 +418,7 @@ function skyeInk() {
         put(...where(s), size * (k ? 0.42 : 0.8) * thin * (1 - k * 0.055), (k ? 0.5 * (1 - k / 14) : 1) * (1 - late) * Math.min(1, (s + LEAD) / 60));
       }
       return true;
-    });
+    }, true);
   };
   let last = null; // the word written before this one
   const write = (word, now) => {
@@ -387,7 +430,7 @@ function skyeInk() {
     rand();
     const el = document.createElement("div"), ink = document.createElement("span");
     el.className = "line";
-    for (const n of [glow, ash, page]) n.host.classList.toggle("up", has("skye-angelic"));
+    for (const n of [ash, page]) n.host.classList.toggle("up", has("skye-angelic"));
     page.append(el);
     if (hand.of !== has("skye-angelic")) hand = { of: has("skye-angelic"), font: getComputedStyle(el).fontFamily };
     pen.font = `100px ${hand.font}`;
@@ -423,14 +466,15 @@ function skyeInk() {
     const calmed = Math.min(all - 1, time + 700), low = strike ? 0.4 : 0.12;
     follow(ink.animate(pulse(hits, all, (t) => (t <= time ? 1 : t >= calmed ? low : 1 - ((1 - low) * (t - time)) / (calmed - time)), 0.6).map(({ v, offset }) => ({ opacity: Math.min(1, v), offset })), { duration: all, fill: "backwards", pseudoElement: "::after" }), at);
     // and it lights the room behind the page
-    const lamp = document.createElement("div"), lw = w * 1.5 + size * 4, lh = size * (strike ? 6 : 4), rest = strike ? 0.62 : kind === "breath" ? 0.28 : 0.45;
-    lamp.className = "lamp";
-    lamp.style.cssText = `left:${x - lw / 2}px;top:${y - lh / 2}px;width:${lw}px;height:${lh}px`;
-    glow.append(lamp);
-    const room = pulse(hits, all, (t) => (t < 90 ? 0 : rest), 0.45).map(({ v, offset }) => ({ opacity: Math.min(1, v), offset }));
-    if (strike) room.splice(1, 0, { opacity: 1, offset: 70 / all }, { opacity: rest, offset: Math.min(0.9, 480 / all) });
+    const rest = strike ? 0.62 : kind === "breath" ? 0.28 : 0.45, room = pulse(hits, all, (t) => (t < 90 ? 0 : rest), 0.45);
+    if (strike) room.splice(1, 0, { v: 1, offset: 70 / all }, { v: rest, offset: Math.min(0.9, 480 / all) });
     room.sort((a, b) => a.offset - b.offset);
-    follow(lamp.animate(room, { duration: all, fill: "both" }), at);
+    const lamp = { x, y, w: w * 1.5 + size * 4, h: size * (strike ? 6 : 4), room, all, born: heard - at, song: true };
+    if (glow.hidden) {
+      glow.width = Math.ceil(innerWidth / SOFT); glow.height = Math.ceil(innerHeight / SOFT);
+      glow.hidden = false;
+    }
+    dip(); lamps.add(lamp); wake();
     if (at < 200) {
       if (strike) embers(spot, 20, "out", Math.max(0, -at));
       if (way === "blaze") on.sparks = [0.15, 0.45, 0.75].flatMap((t) => embers(spot, 5, "up", Math.max(0, all * t - at)));
@@ -441,13 +485,13 @@ function skyeInk() {
   };
 
   // ---- the clock ----
-  const here = () => { if (document.body.classList.contains("skye-cathedral")) return false; const p = Spicetify.Platform.History.location?.pathname ?? ""; return p === "/" || /^\/(playlist\/|collection\/tracks)/.test(p); };
+  const here = () => { if (has("skye-cathedral") || has("skye-lyrics-open")) return false; const p = Spicetify.Platform.History.location?.pathname ?? ""; return p === "/" || /^\/(playlist\/|collection\/tracks)/.test(p); };
   const tick = (tell) => {
     if (!on || !here()) return clear();
     if ((P.data?.item?.uri || "") !== song) return void load(tell === true);
     if (moving !== P.isPlaying()) {
       moving = !moving;
-      for (const a of [page, ash, glow].flatMap((n) => n.getAnimations())) if (a.id === "ink") moving ? a.play() : a.pause();
+      if (moving) wake();
     }
     const path = Spicetify.Platform.History.location?.pathname, now = P.getProgress() + 120; // the pen sets off a touch before the voice
     if (path !== where || performance.now() - scrolled < 250) { where = path; room = null; aside(); }

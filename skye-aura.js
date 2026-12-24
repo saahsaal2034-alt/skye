@@ -193,7 +193,7 @@
     x += (mx - x) * k; y += (my - y) * k;
     running = Math.abs(mx - x) + Math.abs(my - y) > .5 && !quiet();
     candle.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-    if (running) setTimeout(() => requestAnimationFrame(step), 6); // same limit as the castle in skye.js
+    if (running) setTimeout(() => requestAnimationFrame(step), 12); // same limit as the castle in skye.js
   };
   addEventListener("pointermove", (e) => {
     if (quiet()) return;

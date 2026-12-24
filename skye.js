@@ -791,11 +791,13 @@ const pickColour = (px) => {
     }
     showCandles(W, H);
   };
+  // while the drawn lyrics (skye-ink.js) move, in their picture: two clocks made Spotify draw everything twice
+  const soon = () => { const b = window.skyeBeat; if (b?.on) b.next = tick; else requestAnimationFrame(tick); };
   const tick = (now) => {
     const still = isStill(), away = document.body.classList.contains("skye-away"), drifting = !still && !away;
     // no frames are asked for while nothing moves; the slow backdrop needs about 30 a second, and none behind another window
-    if (now < awake) setTimeout(() => requestAnimationFrame(tick), 6); // about 100 a second are plenty: at 300 Hz this kept a whole CPU core busy
-    else rest = setTimeout(() => { rest = 0; requestAnimationFrame(tick); }, drifting ? 30 : 500);
+    if (now < awake) setTimeout(soon, 12); // 60 to 75 a second: on a page as big as Home every picture costs 3 ms and more
+    else rest = setTimeout(() => { rest = 0; soon(); }, drifting ? 30 : 500);
     const dt = Math.min(.034, (now - last) / 1000), ease = (k) => 1 - Math.exp(-dt * k);
     last = now;
     if (drifting && (slow += dt) > .03) {
